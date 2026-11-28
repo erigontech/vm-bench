@@ -35,4 +35,9 @@ cv = next(l for l in Path(__file__).with_name("cached-valid.txt").read_text().sp
 bal = "".join(f"{t},{c},100\n" for t in (T, cv) for c in ("erigon", "reth"))
 r = next(r for r in page([("2026-11-27T0100", {"versions.csv": f"fixtures,{fx}\n", "nodebal.csv": bal})]) if r["nodebal"])
 assert list(r["nodebal"]) == [T] and r["nodebalCached"] == {cv: {"erigon": 100.0, "reth": 100.0}}, r
+# A weekly sub-test run (other clients only) newer than the nightly keeps the nightly's erigon builds, with the peers filled in.
+S = "scenario/test_x.py::test_x"
+st = lambda arms: {"subtest-arms.csv": "".join(f"{a},{a} 1\n" for a in arms), "subtests.csv": "".join(f"{S},a,{a},100,50,10\n" for a in arms)}
+r = next(r for r in page([("2026-11-27T2324", st(["main", "dbg"])), ("2026-11-28T0948", st(["geth", "nethermind"]))]) if r["st"])
+assert [a for a, _ in r["stArms"]] == ["main", "dbg", "geth", "nethermind"] and sorted(r["st"][S]["a"]) == ["dbg", "geth", "main", "nethermind"], r
 print("history-selftest OK")

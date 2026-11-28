@@ -92,19 +92,21 @@ scenario = list(map(scenario_point, (r for r in runs if r["bt"])))
 scenario = [p for p in scenario if p] if scenario and scenario[-1] else []
 # The page shows one table per tier: the latest dbg build (main + open PRs) unless a later main run exists, else the latest run.
 isdbg = lambda r: r["versions"].get("erigon", "").startswith("dbg")
+PEERS = {"nethermind", "geth", "revme", "evmone"}
 for ks in (("node", "nodePass"), ("nodebal", "nodebalPass"), ("bt",), ("st", "stArms")):
     has = [r for r in runs if r[ks[0]]]
-    d = [r for r in has if isdbg(r)]
-    keep = d[-1] if d and d[-1] is has[-1] else has[-1] if has else None
+    # a weekly sub-test run has other clients only, so the sub-test table keeps the latest run with an erigon build
+    own = [r for r in has if any(a not in PEERS for a, _ in r["stArms"])] if ks[0] == "st" else has
+    d = [r for r in own if isdbg(r)]
+    keep = d[-1] if d and d[-1] is own[-1] else own[-1] if own else None
     # A nightly run measures erigon only; other clients come from their latest (weekly) run, labelled with its date.
     # A nightly sub-test run measures erigon builds only: keep each other client's column from its latest earlier run.
     if keep and ks[0] == "st":
-        peers = {"nethermind", "geth", "revme", "evmone"}
         for old in reversed(has):
             if old is keep:
                 continue
             for arm, label in old["stArms"]:
-                if arm in peers and arm not in {a for a, _ in keep["stArms"]}:
+                if arm in PEERS and arm not in {a for a, _ in keep["stArms"]}:
                     keep["stArms"].append([arm, f"{label} (measured {old['date'][:10]})"])
                     for file, subs in old["st"].items():
                         for sub, row in subs.items():
