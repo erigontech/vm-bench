@@ -48,11 +48,7 @@ instance_extra() {
       environment:
         BESU_OPTS: "-Xms8g -Xmx8g -XX:+AlwaysPreTouch"
 YML
-	# ERIGON_ENV="K=V,K=V": environment of the erigon container (e.g. NEWPAYLOAD_PHASES=true for its newPayload phase log).
-	if [ $1 = erigon ] && [ -n "${ERIGON_ENV:-}" ]; then
-		echo "      environment:"
-		tr ',' '\n' <<< "$ERIGON_ENV" | while IFS== read -r k v; do echo "        $k: \"$v\""; done
-	fi
+	erigon_env $1
 	# benchmarkoor's default nethermind command minus --Blocks.CachePrecompilesOnBlockProcessing and
 	# --Merge.NewPayloadBlockProcessingTimeout, which nethermind master no longer accepts.
 	if [ $1 = nethermind ]; then

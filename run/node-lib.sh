@@ -61,7 +61,13 @@ idle() {
 	while pgrep -f "benchmarkoor run" > /dev/null; do sleep 15; done
 	docker ps -q --filter name=benchmarkoor- | xargs -r docker rm -f > /dev/null
 }
-instance_extra() { :; } # the caller may print more YAML for the instance of client $1
+# ERIGON_ENV="K=V,K=V": environment of the erigon container (e.g. ERIGON_COMMITMENT_V3=true).
+erigon_env() {
+	[ $1 = erigon ] && [ -n "${ERIGON_ENV:-}" ] || return 0
+	echo "      environment:"
+	tr ',' '\n' <<< "$ERIGON_ENV" | while IFS== read -r k v; do echo "        $k: \"$v\""; done
+}
+instance_extra() { erigon_env "$1"; } # the caller may print more YAML for the instance of client $1
 arm() { # arm <client> <label> <filter> [timeout]: one fresh benchmarkoor run, results in $D/res-<label>
 	local out=$D/res-$2 cpu=""
 	[ -n "${CPUSET:-}" ] && cpu="        cpuset_topology: full_cores
