@@ -1,0 +1,13 @@
+family,nightly_ratio,rerun_ratio,verdict
+test_shifts_beyond_word_size,0.943,,SKIPPED
+test_push_truncated_data,0.947,,SKIPPED
+test_prefetch_cold_storage,0.949,,SKIPPED
+test_msize,0.950,,SKIPPED
+test_tstore,0.696,0.998,NOISE
+test_ext_account_query_cold,0.817,0.982,NOISE
+test_selfdestruct_initcode,0.819,1.004,NOISE
+test_callvalue_from_origin,0.888,0.909 0.959,NOISE
+test_alt_bn128_benchmark,0.903,1.028,NOISE
+test_jumpis,0.906,1.028,NOISE
+test_clz_diff,0.923,1.019,NOISE
+test_blobhash,0.943,0.977,NOISE
