@@ -2659,5 +2659,46 @@
       "BAL-on: no CONFIRMED drop; selfdestruct_created x0.87, block_context_ops x0.87, iszero x0.89, jumpi_fallthrough x0.90, creates_collisions x0.91, bls12_pairing x0.91, jumpdests x0.92, pc_op x0.92 are night-to-night variance (re-run x0.95 to x1.13); alt_bn128_uncachable, jump_benchmark, block_full_data, selfdestruct_initcode, gas_op, shifts x0.93 to x0.95 had no re-run: unconfirmed",
       "node codesize x0.91 (1) after x0.88 on 11-26: down a second night, lowest of 10 nights but x0.96 vs 11-24, not bisected; node jump_benchmark x0.86 (1), ripemd160 x0.87 (1), jumpi_fallthrough x0.88 (1), block_full_data x0.89 (2), clz_same x0.91 (1): one night, unconfirmed; EVM codesize x0.87, calldatasize x0.89, returndatasize_nonzero x0.92 are layout-sensitive rows"
     ]
+  },
+  {
+    "date": "2026-11-28",
+    "old": "0ae25bfbdaee8653f1a97c8a4ad844fba24106d3",
+    "new": "c526a8995c7392a335cec4f082db084bfb8e2f30",
+    "evm": {
+      "mgas": 1259.2,
+      "ratio": 0.896,
+      "best": "nethermind",
+      "valid": 52,
+      "noise": 0.8,
+      "fixtures": "tests-benchmark@v0.0.9"
+    },
+    "node": {
+      "mgas": 11489.1,
+      "ratio": 1.323,
+      "best": "nethermind",
+      "valid": 1073,
+      "noise": 0.9,
+      "fixtures": "tests-benchmark@v0.0.9"
+    },
+    "nodebal": {
+      "mgas": 11123.8,
+      "ratio": 0.87,
+      "best": "reth",
+      "valid": 1161,
+      "noise": 0.3,
+      "fixtures": "glamsterdam-devnet@v8.1.4"
+    },
+    "note": "main 2026-11-28 c526a8995c; EVM x1.01, node x1.04, BAL-on x1.07; node and BAL-on peers re-measured the same night (BAL-on with the ethpandaops main images); EVM exp_bench_arithmetic fell under the valid-cell bar, so 52 valid blocks; no failed rows",
+    "shipped": [
+      "#26985 run SWAP1-16 on the interpreter fast path; #26984 keep exec workers across newPayload calls; #27001 reuse the branch prefetch queue across calculators; #26934 an unwind requires a changeset for each block; #26810 HexPatriciaHashed in its own package; #26952 replay witnesses with code written earlier in the block; the rest is CL, rpc, db, cmd and CI (#26913, #26950, #26840, #26762, #26967, #26914, #26988, #26998, #26993, #26997, #26990, #26917, #26845, #26956)"
+    ],
+    "better": [
+      "BAL-on log_benchmark x1.35 (80), log x1.18 (60), and node x1.23, x1.32: in both node tiers, so likely #26984 or #27001 (per-newPayload setup), not bisected; swap x1.19 BAL-on, x1.06 node, likely #26985; BAL-on modexp x1.17 (112), bls12_pairing x1.17 (4), jumpi_fallthrough x1.18 (1, back after the 11-24 drop), create x1.13 (20), jumpdest_analysis x1.15 (9); jumpdests x1.5 to x1.7, gas_op x1.3, block_context_ops x1.2 to x1.3 in all three tiers are layout-sensitive rows"
+    ],
+    "worse": [
+      "BAL-on: no CONFIRMED drop; tstore x0.70, ext_account_query_cold x0.82, selfdestruct_initcode x0.82, callvalue_from_origin x0.89, alt_bn128_benchmark x0.90, jumpis x0.91, clz_diff x0.92, blobhash x0.94 are night-to-night variance (re-run x0.96 to x1.03); shifts_beyond_word_size, push_truncated_data, prefetch_cold_storage, msize x0.94 to x0.95 had no re-run: unconfirmed",
+      "node clz_same x0.93 (1) after x0.91 on 11-27: down a second night, but 8020 Mgas/s is inside its 10-night band (7615 to 9496), not bisected; node tstore x0.69 (4), pc_op x0.83 (1), selfbalance x0.86 (2), identity x0.87 (1), bls12_pairing x0.90 (5), alt_bn128 x0.91 (20): one night, unconfirmed (BAL-on tstore re-ran as noise); node codesize x1.09 is back",
+      "EVM push x0.93 takes back the 11-27 x1.10; jumpi_fallthrough x0.95, codecopy_benchmark x0.96: one night, unconfirmed; not_op x0.91, clz_diff x0.93, memory_access x0.94 are layout-sensitive rows"
+    ]
   }
 ]
