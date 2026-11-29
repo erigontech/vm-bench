@@ -7,6 +7,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 client=$1
+export ERIGON_COMMITMENT_V3=true  # erigon arms run commitment v3, as in the node tiers
 case $client in
 	# erigon's Close waits for background file builds in 3 s ticks, which added 0-12 s to a file at random; the builds are node
 	# maintenance, not block execution. One exec worker: this tier compares interpreters, and erigon's parallel executor would
