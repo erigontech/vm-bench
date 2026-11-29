@@ -442,7 +442,7 @@ if (stRun) { stSection("sc-", ["scenario"]); stSection("in-", ["instruction", "p
 // Node: benchmarkoor newPayload Mgas/s, latest snapshot that has it. Hero and family rows use the tests every hero client passed;
 // a client valid on fewer than half of the tests keeps its per-test column but stays out of the hero.
 const NETH_CACHE = "Nethermind result cache (PrecompileCachedCodeInfoRepository)";
-// history.py moves the BAL-on tests of run/cached-valid.txt to nodebalCached: no mean, Gold row or summary uses them.
+// history.py moves the tests of run/cached-valid.txt to nodeCached and nodebalCached: no mean, Gold row or summary uses them.
 const CV = "the test block repeats an earlier test's block: every client answers it with a quick VALID from its block cache, so the test times no execution";
 const cvTag = n => n === 0 ? "" : ` <span class="tag" title="${n ? n + " left out of this family: " : ""}${CV}">${n ? n + " " : ""}cached VALID</span>`;
 const famOf = t => t.split("::")[1].replace(/\[.*/, "");
@@ -482,7 +482,7 @@ function nodeSection(id, key, passKey, note) {
       no.map(c => cached(t, c) ? `<td class="gas" title="${NETH_CACHE}">cache</td>` : rc(res[t].erigon / res[t][c])).join("") + "</tr>")])) + "</tbody></table>";
   return { run, ho, fm, res, label, cached, rc, stale };
 }
-nodeSection("node", "node", "nodePass", ({ tests, hero, nv, pp, rows }) => clientNote(
+nodeSection("node", "node", "nodePass", ({ tests, cq, hero, nv, pp, rows }) => clientNote(
   `Node tier: engine_newPayload Mgas/s on Osaka blocks, BAL off (Osaka blocks carry no block access list). ` +
   `EEST compute tests, genesis state per test (small state), newPayload Mgas/s, driven by benchmarkoor. ` +
   `This is not the large-state number: every test runs on its own small pre-state, with no mainnet-sized database behind it. ` +
@@ -490,7 +490,8 @@ nodeSection("node", "node", "nodePass", ({ tests, hero, nv, pp, rows }) => clien
   `two passes (erigon, reth, nethermind, geth, then reversed), Mgas/s = mean of the passes.`, rows,
   [`Fixtures ${esc(nv.fixtures)}, Osaka, 150M-gas blocks.`, `${tests.length} tests.`, `Pass-to-pass within ${pp}%.`,
    `The hero leaves out the ${tests.length - hero.length} precompile tests: geth and nethermind run with their default precompile result caches, so that group compares caches.`,
-   `neth * = ${NETH_CACHE}: a precompile test that repeats one input; no e/neth ratio, and no geometric mean uses it.`]));
+   `neth * = ${NETH_CACHE}: a precompile test that repeats one input; no e/neth ratio, and no geometric mean uses it.`,
+   ...Object.keys(cq).length ? [`cached VALID: in ${Object.keys(cq).length} more tests ${CV}. They show in the per-test table only: no family, hero or Worst families number uses them, for any client.`] : []]));
 const balNote = ({ tests, cq, nc, hc, hero, nv, pp, rows, extra }) => clientNote(
   `Node tier: engine_newPayload Mgas/s on Amsterdam blocks (glamsterdam-devnet-8 fixtures), BAL on: the same EEST compute tests ` +
   `filled for Amsterdam, so every block carries its block access list and every client runs in its BAL mode with the instance flags of ethpandaops/benchmarkoor-tests. ` +
