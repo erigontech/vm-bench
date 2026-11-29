@@ -163,7 +163,7 @@ tr.more button{font:inherit;font-size:14px;background:none;border:1px solid var(
 <div class="wrap" id="nodebal-fam" hidden></div>
 <div class="wrap" id="nodebal" hidden></div>
 
-<h2 id="calls-title" hidden>eth_call per transaction</h2>
+<h2 id="calls-title" hidden>eth_call per transaction, different heads (Erigon 26375999, reth 26069228)</h2>
 <div class="note" id="calls-note" hidden></div>
 <div id="calls" hidden></div>
 
@@ -586,7 +586,8 @@ if (callRuns.length) {
   const [nn0] = nr ? pick(Object.values(nr.calls).find(v => pick(v, "nethermind")[0]), "nethermind") : [];
   // exec time comes from a CPU profile of erigon main only; a dbg run has none, so take the newest run that has it.
   const execRun = callRuns.filter(r => Object.values(r.calls).some(v => pick(v, "erigon")[1]?.exec)).pop();
-  document.getElementById(px + "-note").innerHTML = buildTag(ec, cr.date, what) + "<p>" + esc(`Against reth ${(rc || "").replace(/^reth-/, "")} in the same run. ` +
+  document.getElementById(px + "-note").innerHTML = buildTag(ec, cr.date, what) +
+    `<p><b>Different heads: Erigon reads block 26375999, reth block 26069228, so ratios across heads are not like-for-like.</b> In the nightlies of 11-24, 11-26, 11-27 and 11-28 the reth column is not reth: reth could not bind its HTTP port, and erigon-v3ch, a node at the chain tip, answered on it; reth has its own port since 2026-11-29.</p>` + "<p>" + esc(`Against reth ${(rc || "").replace(/^reth-/, "")} in the same run. ` +
     (nr ? `neth = ${(nn0 || "").replace(/^nethermind-/, "Nethermind ")}, measured ${short(nr.date)}, in the erigon main run of that night; it keeps only the latest state, so its rows run at latest; e/n = erigon rps / neth rps of that run. ` : "") +
     `e/r and e/n divide only runs that executed the same gas; "–" = the clients ran different work (at latest their states can differ). One mainnet transaction per row, replayed as eth_call at its own block, 16 connections; "at latest" = the block is older than the state the node keeps; a row without numbers is a call that fails on this node; ` +
     `erigon and reth Mgas/s = the call's gas x rps, the gas served per second at 16 connections; ` +
@@ -623,7 +624,7 @@ if (callRuns.length) {
   const calls = callSection("calls", "eth_call per transaction", data.runs.filter(r => Object.keys(r.calls).length));
   const rows = (calls?.rows || []).filter(x => !isNaN(x.er)).sort((a, b) => a.er - b.er);
   if (rows.length) document.getElementById("goal-calls").innerHTML =
-    goalNote(`<b>Gold, eth_call</b>: like-for-like rows against ${esc((calls.rc || "reth").replace(/^reth-/, "reth "))} in the same run (both executed the same gas), ` +
+    goalNote(`<b>Gold, eth_call</b>: different heads (Erigon 26375999, reth 26069228), not like-for-like; rows against ${esc((calls.rc || "reth").replace(/^reth-/, "reth "))} in the same run (both executed the same gas), ` +
       `geometric mean e/r ×${fmt(geomean(rows.map(x => x.er)), 2)}; erigon is #1 on ${rows.filter(x => x.er >= 1).length} of ${rows.length}. The 10 worst, rps:`) +
     goalTable(["transaction", "erigon", "best client", "best", "e/best"], rows.slice(0, 10).map(x =>
       `<tr><td class="f" title="${esc(x.f)}">${esc(x.f.split("/").pop())}${x.latest ? ` <span class="gas">at latest</span>` : ""}</td><td>${fmt(x.e, 0)}</td><td>reth</td><td>${fmt(x.r, 0)}</td>${ratioCell(x.er)}</tr>`));
