@@ -24,11 +24,11 @@ case $client in
 	*) echo "unknown client $client" >&2; exit 2 ;;
 esac
 now() { perl -MTime::HiRes=time -e 'printf "%.0f", time * 1e3'; }
-# erigon's evm blocktest exits 0 when a test fails, so its summary line decides; its FAIL lines go to stderr (fd 3)
+# erigon arms print their FAIL lines to stderr (fd 3); evm blocktest exits 1 on a failed test
 exec 3>&2
 run() { case $client in
 	nethermind) printf '%s\n' "$@" "" | "${cmd[@]}" | { ! grep -q '"pass": false'; } ;;
-	erigon*) local o rc; o=$("${cmd[@]}" "$1"); rc=$?; grep -a FAIL <<< "$o" | cut -c1-300 >&3; [ "$rc" = 0 ] && grep -q ', 0 tests failed\.$' <<< "$o" ;;
+	erigon*) local o rc; o=$("${cmd[@]}" "$1"); rc=$?; grep -a FAIL <<< "$o" | cut -c1-300 >&3; return $rc ;;
 	*) "${cmd[@]}" "$1" >/dev/null ;;
 esac; }
 best() { local b=; for _ in $(seq "${REPEAT:-3}"); do s=$(now); run "$@" 2>/dev/null || return 1; e=$(now); [ -z "$b" ] || [ $((e - s)) -lt "$b" ] && b=$((e - s)); done; echo "$b"; }
