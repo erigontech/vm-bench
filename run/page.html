@@ -35,6 +35,7 @@ a{color:inherit}
 .fold>summary{cursor:pointer;color:var(--ink-2);font-size:14px;margin:4px 0 8px}
 .anchor:hover{text-decoration:underline}
 .tag{display:inline-block;color:var(--erigon);font-weight:600}
+.fb{display:block;margin-top:4px;font-size:13px;font-weight:500;color:var(--win)}.fb.no{color:var(--loss)}
 
 /* hero: one row per client, bar = geomean Mgas/s of the latest run */
 .race{margin:28px 0 0;display:grid;gap:36px}
@@ -145,42 +146,42 @@ tr.more button{font:inherit;font-size:14px;background:none;border:1px solid var(
 <div id="worst"></div>
 <div class="note" id="status"></div>
 
-<h2 id="prog-title" hidden>Progress</h2>
+<h2 id="prog-title" data-fair="progress" hidden>Progress</h2>
 <p class="note" id="prog-note" hidden></p>
 <div class="charts" id="prog-trend"></div>
 <div id="prog-journal"></div>
 
 
-<h2 id="node-title" hidden>newPayload BAL-off</h2>
+<h2 id="node-title" data-fair="node" hidden>newPayload BAL-off</h2>
 <div class="note" id="node-note" hidden></div>
 <section class="race" id="node-race" hidden></section>
 <div class="wrap" id="node-fam" hidden></div>
 <div class="wrap" id="node" hidden></div>
 
-<h2 id="nodebal-title" hidden>newPayload BAL-on</h2>
+<h2 id="nodebal-title" data-fair="nodebal" hidden>newPayload BAL-on</h2>
 <div class="note" id="nodebal-note" hidden></div>
 <section class="race" id="nodebal-race" hidden></section>
 <div class="wrap" id="nodebal-fam" hidden></div>
 <div class="wrap" id="nodebal" hidden></div>
 
-<h2 id="calls-title" hidden>eth_call per transaction, different heads (Erigon 26375999, reth 26069228)</h2>
+<h2 id="calls-title" data-fair="calls" hidden>eth_call per transaction</h2>
 <div class="note" id="calls-note" hidden></div>
 <div id="calls" hidden></div>
 
-<h2 id="sc-title" hidden>EEST benchmark scenario</h2>
+<h2 id="sc-title" data-fair="evm" hidden>EEST benchmark scenario</h2>
 <div class="note" id="sc-bt-note" hidden></div>
 <section class="race" id="sc-bt-race" hidden></section>
-<h3 id="sc-st-title" hidden>erigon builds per scenario sub-test</h3>
+<h3 id="sc-st-title" data-fair="st" hidden>erigon builds per scenario sub-test</h3>
 <div class="note" id="sc-st-sum" hidden></div>
 <div class="note" id="sc-st-note" hidden></div>
 <div class="wrap" id="sc-st" hidden></div>
 <h3 id="sc-bt-files" hidden>all clients per scenario file</h3>
 <div class="wrap" id="sc-bt" hidden></div>
 
-<h2 id="in-title" hidden>EEST benchmark instruction</h2>
+<h2 id="in-title" data-fair="evm" hidden>EEST benchmark instruction</h2>
 <div class="note" id="in-bt-note" hidden></div>
 <section class="race" id="in-bt-race" hidden></section>
-<h3 id="in-st-title" hidden>erigon builds per instruction and precompile sub-test</h3>
+<h3 id="in-st-title" data-fair="st" hidden>erigon builds per instruction and precompile sub-test</h3>
 <div class="note" id="in-st-sum" hidden></div>
 <div class="note" id="in-st-note" hidden></div>
 <div class="wrap" id="in-st" hidden></div>
@@ -207,6 +208,9 @@ const clientNote = (desc, rows, facts, head = "run parameters") => `<p>${desc}</
 const buildName = v => { v = String(v || "").replace(/^erigon-/, ""); return v.startsWith("dbg-") ? "dbg " + v.slice(4) : /^(main-)?[0-9a-f]{7,}$/.test(v) ? "main " + v.replace(/^main-/, "") : v; };
 // every section names the build and date it shows; the status table at the top lists them
 const shown = [];
+// run/fairness.json: per tier, the fairness-gate checks it fails; an empty list = like-for-like. Only fair tiers give a headline ratio.
+const unfair = k => data.fairness[k] ?? ["not audited"];
+const fairBadge = k => unfair(k).length ? `<span class="fb no">not like-for-like: ${esc(unfair(k).join("; "))}</span>` : `<span class="fb">fair: same work, state, harness, layout and window</span>`;
 // A section stays on the page at any age; past 36 h (erigon) or 8 days (another client's weekly run) it carries a stale badge.
 const ageH = d => (Date.now() - Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10), +d.slice(11, 13) || 0, +d.slice(13, 15) || 0)) / 36e5;
 const staleBadge = (d, h = 36) => ageH(d) > h ? ` <span class="stale">stale</span>` : "";
@@ -282,13 +286,13 @@ if (prog.length) {
         `<span class="d ${Math.abs(pct) <= noise ? "even" : pct > 0 ? "win" : "loss"}">${Math.abs(pct) <= noise ? "= within noise" : `${pct > 0 ? "▲ +" : "▼ "}${pct.toFixed(1)}%`}</span>`;
       return `<div${last ? ` class="ne" title="${esc(nb.map(b => `${short(b.date)} ${b.why}`).join("\n"))}"` : ""}><small>${head}, ${short(rs[i].date)}</small><b>${f(p[m])}</b>${d}</div>`;
     };
-    const mg = v => v.toFixed(0), ra = v => "×" + v.toFixed(2), st = k === "evm" ? [] : tierStale(k);
+    const mg = v => v.toFixed(0), ra = v => "×" + v.toFixed(2), st = k === "evm" ? [] : tierStale(k), uf = unfair(k), off = st.length || uf.length;
     return `<div class="tier"><div class="tn">${t}<small>main ${short(l.date)}${staleBadge(l.date)}</small></div>` +
       `<div><small>Mgas/s now</small><b>${mg(l[k].mgas)}</b></div>${then("mgas", mg, 7)}${then("mgas", mg, 30)}` +
-      `<div><small>/ best now (${name(l[k].best)})</small><b>${st.length ? "stale" : ra(l[k].ratio)}</b></div>${st.length ? "<div></div><div></div>" : then("ratio", ra, 7) + then("ratio", ra, 30)}</div>`;
+      `<div${uf.length ? ` class="ne" title="${esc(uf.join("\n"))}"` : ""}><small>/ best now (${name(l[k].best)})</small><b>${st.length ? "stale" : uf.length ? "not like-for-like" : ra(l[k].ratio)}</b></div>${off ? "<div></div><div></div>" : then("ratio", ra, 7) + then("ratio", ra, 30)}</div>`;
   };
   document.getElementById("tiers").innerHTML = TIERS.filter(x => x.rs.length).map(tierLine).join("") +
-    `<p class="note" style="margin:10px 0 0">▲ ▼ = now against that day, past the noise of the tier. ≠ = a fixture, harness or other-client change lies between the two points, so the numbers do not compare. / best = erigon divided by the best other client.</p>`;
+    `<p class="note" style="margin:10px 0 0">▲ ▼ = now against that day, past the noise of the tier. ≠ = a fixture, harness or other-client change lies between the two points, so the numbers do not compare. / best = erigon divided by the best other client, shown only for a fair tier (see its section). 7 and 30 days ago: ${fairBadge("progress")}</p>`;
   const marksNote = (ms, rs) => {
     const items = [...ms.br.flatMap((w, i) => w ? [`≠ ${short(rs[i].date)} ${esc(w)}`] : []),
       ...(ms.reg || []).flatMap((g, i) => g ? [`<a href="#${g.id}">▼ ${short(rs[i].date)} ${g.pct.toFixed(1)}%</a>`] : []).slice(-5)];
@@ -699,6 +703,7 @@ for (const h of document.querySelectorAll("h2, h3")) {
   h.innerHTML = `<a class="anchor" id="${id}" href="#${id}">${h.innerHTML}</a>`;
 }
 // Right-side menu: one link per visible section, the one in view highlighted.
+// (built before the fairness badges go into the headings, so menu entries stay short)
 const tocLinks = [...document.querySelectorAll("h2")].filter(h => !h.hidden && h.querySelector(".anchor")).map(h => {
   const id = h.querySelector(".anchor").id, a = document.createElement("a");
   a.href = "#" + id, a.textContent = h.textContent;
@@ -710,6 +715,7 @@ const markToc = () => {
   for (const t of tocLinks) if (t[0].getBoundingClientRect().top < 120) cur = t;
   for (const t of tocLinks) t[1].classList.toggle("on", t === cur);
 };
+for (const h of document.querySelectorAll("[data-fair]")) h.insertAdjacentHTML("beforeend", fairBadge(h.dataset.fair));
 addEventListener("scroll", markToc, { passive: true });
 markToc();
 // Slugs of renamed headings, so links shared before the rename still land.

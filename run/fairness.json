@@ -1,0 +1,22 @@
+{
+  "evm": [
+    "evmone takes tx senders from the fixture, erigon, geth and nethermind recover them",
+    "no erigon arm in the trie-no group",
+    "erigon's evm blocktest exits 0 on a failed test, so a failed block still gets a time",
+    "erigon ran commitment v2 before the 2026-11-29 night"
+  ],
+  "st": [
+    "erigon ran commitment v2 before the 2026-11-29 night",
+    "main and dbg may differ in (*EVM).run % 64, and the dbg layout is not recorded"
+  ],
+  "node": [],
+  "nodebal": [],
+  "calls": [
+    "different heads (Erigon 26375999, reth 26069228)",
+    "erigon reads a commitment v2 datadir"
+  ],
+  "progress": [
+    "night-to-night moves include (*EVM).run % 64 layout shifts: the nightly does not equalize layout, the node tiers do not record it, and the confirm re-runs do not check it",
+    "points before a tier's commitment v3 switch are v2 (BAL-on 2026-11-22, BAL-off 2026-11-28, EVM 2026-11-29)"
+  ]
+}
