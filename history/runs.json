@@ -2688,7 +2688,7 @@
       "noise": 0.3,
       "fixtures": "glamsterdam-devnet@v8.1.4"
     },
-    "note": "main 2026-11-28 c526a8995c; EVM x1.01, node x1.04, BAL-on x1.07; node and BAL-on peers re-measured the same night (BAL-on with the ethpandaops main images); EVM exp_bench_arithmetic fell under the valid-cell bar, so 52 valid blocks; no failed rows",
+    "note": "main 2026-11-28 c526a8995c; EVM x1.01, node x1.04, BAL-on x1.07; node and BAL-on peers re-measured the same night (BAL-on with the ethpandaops main images); EVM exp_bench_arithmetic fell under the valid-cell bar, so 52 valid blocks; no failed rows; BAL-off tier: first commitment v3 night (harness change, not a regression; part of node x1.04 is that switch); 11-27 is the last v2 night",
     "shipped": [
       "#26985 run SWAP1-16 on the interpreter fast path; #26984 keep exec workers across newPayload calls; #27001 reuse the branch prefetch queue across calculators; #26934 an unwind requires a changeset for each block; #26810 HexPatriciaHashed in its own package; #26952 replay witnesses with code written earlier in the block; the rest is CL, rpc, db, cmd and CI (#26913, #26950, #26840, #26762, #26967, #26914, #26988, #26998, #26993, #26997, #26990, #26917, #26845, #26956)"
     ],
