@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Write blocktests/eest-gevm: the EEST fixtures with an explicit postState from geth's `evm blocktest --dump`.
-gevm has no state trie, so it checks a postState account by account and ignores postStateHash."""
+gevm and erigon-notrie compute no state root, so they check a postState account by account and ignore postStateHash.
+Storage values are written as 32 bytes: erigon's fixture parser takes no odd-length hex. A newer script rebuilds every fixture."""
 import glob, json, os, subprocess, sys
 
 evm = os.environ.get("GETH_EVM", "evm")
 for f in sorted(glob.glob("blocktests/eest/*/*.json")):
     out = f.replace("blocktests/eest/", "blocktests/eest-gevm/", 1)
-    if os.path.exists(out) and os.path.getmtime(out) >= os.path.getmtime(f):
+    if os.path.exists(out) and os.path.getmtime(out) >= max(os.path.getmtime(f), os.path.getmtime(__file__)):
         continue
     r = subprocess.run([evm, "blocktest", "--dump", f], capture_output=True, text=True)
     dumps = {d["name"]: d for d in json.loads(r.stdout or "[]")}
@@ -21,7 +22,7 @@ for f in sorted(glob.glob("blocktests/eest/*/*.json")):
                 "balance": hex(int(v["balance"])),
                 "nonce": hex(v["nonce"]),
                 "code": v.get("code", "0x"),
-                "storage": {k: "0x" + (s.lstrip("0") or "0") for k, s in v.get("storage", {}).items()},
+                "storage": {k: "0x" + s.zfill(64) for k, s in v.get("storage", {}).items()},
             }
             for a, v in d["state"]["accounts"].items()
         }

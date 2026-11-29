@@ -366,9 +366,9 @@ function btSection(px, groups, what) {
   for (const id of ["title", "bt-note", "bt-race", "bt", "bt-files"]) document.getElementById(px + id).hidden = false;
   const files = Object.keys(btRun.bt).filter(f => groups.includes(f.split("/")[0])).sort();
   // trie-no clients keep state in memory and compute no state root, so they are not peers of a node
-  const noTrie = c => c === "revme" || c === "gevm";
+  const noTrie = c => c === "revme" || c === "gevm" || c === "erigon-notrie";
   const btClients = [...new Set(files.flatMap(f => Object.keys(btRun.bt[f])))].sort((a, b) => (a !== "erigon") - (b !== "erigon") || noTrie(a) - noTrie(b) || a.localeCompare(b));
-  const btTool = { geth: "evm blocktest", erigon: "evm blocktest", revme: "revme blockchaintest", nethermind: "nethtest -b", evmone: "evmone test", gevm: "RunBlockchainTestFile" };
+  const btTool = { geth: "evm blocktest", erigon: "evm blocktest", "erigon-notrie": "evm blocktest, ERIGON_DISCARD_COMMITMENT=true", revme: "revme blockchaintest", nethermind: "nethtest -b", evmone: "evmone test", gevm: "RunBlockchainTestFile" };
   const title = px === "sc-" ? "EEST benchmark scenario" : "EEST benchmark instruction";
   const run64 = btRun.versions["erigon-evm-run64"];
   document.getElementById(px + "bt-note").innerHTML = buildTag(btRun.versions["erigon-evm"] || btRun.versions.erigon, btRun.date, title + " blocks") +
@@ -376,9 +376,9 @@ function btSection(px, groups, what) {
     `<p>Grey cells are setup-dominated or too short for a wall clock and stay out of the hero.</p>` + (px !== "sc-" ? `<p>Method, clients and versions as in <a href="#eest-benchmark-scenario">EEST benchmark scenario</a>.</p>` : fold(clientNote(
     `Eight copies of one 150M-gas block per file, run one after another through each client's own blockchain-test tool, one block per process. ` +
     `Ggas/s = gas / (wall time of the file − wall time of the same file with no blocks), best of 3. ` +
-    `trie-yes clients (erigon, geth, nethermind, evmone) compute the state root; trie-no clients (revme, gevm) keep state in memory, compute no state root and check the post-state account by account. Compare erigon with trie-yes; read trie-no as an upper bound.`,
-    btClients.map(c => [c, btRun.versions[c + "-evm"] || btRun.versions[c], btTool[c]]),
-    [`Erigon, geth and nethermind recover tx senders (ecrecover); evmone, revme and gevm take senders from the fixture. gevm checks the post-state against geth's dump of the same block.`,
+    `trie-yes clients (erigon, geth, nethermind, evmone) compute the state root; trie-no clients (erigon-notrie, revme, gevm) compute no state root and check the post-state account by account. Compare erigon with trie-yes; read trie-no as an upper bound. erigon-notrie is the same erigon binary in exec-only mode, so e/erigon-notrie is the share of commitment, and the trie-no ratios compare execution alone.`,
+    btClients.map(c => [c, btRun.versions[c.split("-")[0] + "-evm"] || btRun.versions[c], btTool[c]]),
+    [`Erigon, geth and nethermind recover tx senders (ecrecover); evmone, revme and gevm take senders from the fixture. gevm and erigon-notrie check the post-state against geth's dump of the same block.`,
      `Grey = the no-block twin is more than 30% of the run, the net time is under 100 ms, or the file has a setup block before the benchmark block (the twin drops it, so the time measures the setup): setup-dominated or too short for a wall clock.`,
      `This tier compares interpreters: every client executes the block on one thread, so erigon runs with one exec worker. With its default workers erigon runs the txs of one sender in parallel, about x2 on these blocks. The node tier runs each client's default node.`,
      `nethtest's dotnet start-up is ~3 s, so nethermind runs the file and the twin second in one process after a pass of the file: start-up and JIT warm-up cancel, nethermind is measured warm, and only the 100 ms floor greys its cells.`,
@@ -388,16 +388,16 @@ function btSection(px, groups, what) {
   const btGgas = (f, c) => { const x = btRun.bt[f]?.[c]; return x && x.ms > x.twin ? x.gas / (x.ms - x.twin) / 1e6 : NaN; };
   // a file whose gas exceeds eight 150M blocks carries a setup block; its no-block twin drops it, so the time measures the setup
   const btGrey = (f, c) => { const x = btRun.bt[f]?.[c]; return x && ((c !== "nethermind" && x.twin / x.ms > 0.3) || x.ms - x.twin < 100 || x.gas > 1.25e9); };
-  const btBase = btClients.find(c => c.startsWith("erigon"));
+  const btBase = btClients.find(c => c.startsWith("erigon") && !noTrie(c));
   const heroFiles = files.filter(f => !f.startsWith("precompile/"));
   const means = btClients.map(c => ({ c, valid: heroFiles.filter(f => btRun.bt[f]?.[c] && !btGrey(f, c)).length, v: geomean(heroFiles.map(f => btGrey(f, c) ? NaN : btGgas(f, c))) })).filter(r => !isNaN(r.v) && r.valid * 2 >= heroFiles.length);
   const ref = means.find(r => r.c === btBase)?.v, max = Math.max(...means.map(r => r.v));
   // erigon vs a client: per-file ratios on the files both ran cleanly, so a file one of them lost to grey does not move the ratio
-  const vsBase = c => geomean(heroFiles.filter(f => !btGrey(f, c) && !btGrey(f, btBase)).map(f => btGgas(f, btBase) / btGgas(f, c)));
-  const bars = (t, rs, ratio) => `<div><h3>${heroFiles.length} ${what} blocks, ${t}, ${btRun.date.slice(0, 10)}, geometric mean Ggas/s</h3><div class="bars">` +
-    rs.map(r => { const k = vsBase(r.c), show = ratio && r.c !== btBase && !isNaN(k); return `<div class="c">${name(r.c)}</div><div class="b ${r.c === btBase ? "erigon" : ""}"><i style="width:${100 * r.v / max}%"></i></div><div class="v">${fmt(r.v, 2)}</div><div class="r ${show ? cls(k) : ""}">${show ? "×" + fmt(k, 2) : ""}</div>`; }).join("") + "</div></div>";
-  document.getElementById(px + "bt-race").innerHTML = ref ? bars("trie-yes", means.filter(r => !noTrie(r.c)), true) +
-    (means.some(r => noTrie(r.c)) ? bars("trie-no (no state root, not comparable with erigon)", means.filter(r => noTrie(r.c)), false) : "") :
+  const vsBase = (c, b) => geomean(heroFiles.filter(f => !btGrey(f, c) && !btGrey(f, b)).map(f => btGgas(f, b) / btGgas(f, c)));
+  const bars = (t, rs, base) => `<div><h3>${heroFiles.length} ${what} blocks, ${t}, ${btRun.date.slice(0, 10)}, geometric mean Ggas/s</h3><div class="bars">` +
+    rs.map(r => { const k = base && vsBase(r.c, base), show = base && r.c !== base && !isNaN(k); return `<div class="c">${name(r.c)}</div><div class="b ${r.c === base ? "erigon" : ""}"><i style="width:${100 * r.v / max}%"></i></div><div class="v">${fmt(r.v, 2)}</div><div class="r ${show ? cls(k) : ""}">${show ? "×" + fmt(k, 2) : ""}</div>`; }).join("") + "</div></div>";
+  document.getElementById(px + "bt-race").innerHTML = ref ? bars("trie-yes", means.filter(r => !noTrie(r.c)), btBase) +
+    (means.some(r => noTrie(r.c)) ? bars("trie-no (no state root, not comparable with erigon; ratios are erigon-notrie / client)", means.filter(r => noTrie(r.c)), means.some(r => r.c === "erigon-notrie") && "erigon-notrie") : "") :
     `<p class="note">No hero: fewer than half of erigon's ${heroFiles.length} ${what} blocks are valid (not grey).</p>`;
   const bo = btClients.filter(c => c !== btBase);
   const span = (cs, l) => cs.length ? `<th colspan="${cs.length}">${l}</th>` : "";

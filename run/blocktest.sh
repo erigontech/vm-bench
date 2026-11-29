@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Blockchain-test fixtures through each client's own test runner, wall time minus the no-block twin.
-# usage: run/blocktest.sh <client>   client = erigon | geth | revme | nethermind | evmone | gevm  (FILTER=<file glob>)
+# usage: run/blocktest.sh <client>   client = erigon | erigon-notrie | geth | revme | nethermind | evmone | gevm  (FILTER=<file glob>)
 # One block per process (see eest-select.py), no CPU pinning: a client may use its background threads as in production.
 # prints file,client,gas,ms,twin_ms  (ms = best of REPEAT runs of the whole file)
 # nethermind: file and twin each run second in one nethtest process, after a pass of the file, so dotnet start-up and JIT warm-up cancel.
@@ -13,6 +13,8 @@ case $client in
 	# maintenance, not block execution. One exec worker: this tier compares interpreters, and erigon's parallel executor would
 	# spread a one-sender block over several cores
 	erigon)     cmd=(env NO_BACKGROUND_E3_BUILD=true EXEC3_WORKERS=1 "${ERIGON_EVM:-$HOME/bin/erigon-evm}" blocktest) ;;
+	# erigon in exec-only mode: no state root, so it checks gevm's post-state fixtures instead; erigon / erigon-notrie is the commitment share
+	erigon-notrie) cmd=(env ERIGON_DISCARD_COMMITMENT=true NO_BACKGROUND_E3_BUILD=true EXEC3_WORKERS=1 "${ERIGON_EVM:-$HOME/bin/erigon-evm}" blocktest) ;;
 	geth)       cmd=(evm blocktest) ;;
 	revme)      cmd=(revme blockchaintest) ;;
 	nethermind) cmd=("${NETHTEST:-$HOME/nethtest/nethtest}" -b --parallelExecution false -x -j -n) ;;  # sequential EVM, like the others; file names on stdin
@@ -22,14 +24,21 @@ case $client in
 	*) echo "unknown client $client" >&2; exit 2 ;;
 esac
 now() { perl -MTime::HiRes=time -e 'printf "%.0f", time * 1e3'; }
-run() { if [ "$client" = nethermind ]; then printf '%s\n' "$@" "" | "${cmd[@]}" | { ! grep -q '"pass": false'; }; else "${cmd[@]}" "$1" >/dev/null; fi; }
+# erigon's evm blocktest exits 0 when a test fails, so its summary line decides; its FAIL lines go to stderr (fd 3)
+exec 3>&2
+run() { case $client in
+	nethermind) printf '%s\n' "$@" "" | "${cmd[@]}" | { ! grep -q '"pass": false'; } ;;
+	erigon*) local o rc; o=$("${cmd[@]}" "$1"); rc=$?; grep -a FAIL <<< "$o" | cut -c1-300 >&3; [ "$rc" = 0 ] && grep -q ', 0 tests failed\.$' <<< "$o" ;;
+	*) "${cmd[@]}" "$1" >/dev/null ;;
+esac; }
 best() { local b=; for _ in $(seq "${REPEAT:-3}"); do s=$(now); run "$@" 2>/dev/null || return 1; e=$(now); [ -z "$b" ] || [ $((e - s)) -lt "$b" ] && b=$((e - s)); done; echo "$b"; }
 for f in blocktests/eest/*/${FILTER:-*}.json; do
 	name=${f#blocktests/eest/}; name=${name%.json}
 	gas=$(python3 -c 'import json,sys; print(sum(int(b["blockHeader"]["gasUsed"],16) for t in json.load(open(sys.argv[1])).values() for b in t["blocks"]))' "$f")
 	warm=; [ "$client" = nethermind ] && warm=$f
 	[ "$client" = gevm ] && grep -qx "$name" run/gevm-skip.txt && continue
-	src=$f; [ "$client" = gevm ] && src=blocktests/eest-gevm/$name.json
+	src=$f
+	case $client in gevm|erigon-notrie) src=blocktests/eest-gevm/$name.json; [ -e "$src" ] || continue ;; esac
 	t=$(best $warm "$src") || { echo "$client: $name failed" >&2; continue; }
 	tw=$(best $warm "blocktests/eest-twin/$name.json") || { echo "$client: $name twin failed" >&2; continue; }
 	echo "$name,$client,$gas,$t,$tw"

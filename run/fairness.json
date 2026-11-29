@@ -1,8 +1,6 @@
 {
   "evm": [
     "evmone takes tx senders from the fixture, erigon, geth and nethermind recover them",
-    "no erigon arm in the trie-no group",
-    "erigon's evm blocktest exits 0 on a failed test, so a failed block still gets a time",
     "erigon ran commitment v2 before the 2026-11-29 night"
   ],
   "st": [
