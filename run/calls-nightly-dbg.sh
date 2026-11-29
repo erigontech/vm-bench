@@ -1,5 +1,5 @@
 #!/bin/bash
-# calls1024.sh <ref> <label>: calls1020.sh with p2p/authrpc/torrent ports moved off the archive erigon's 30303/8551/42069.
+# calls-nightly-dbg.sh <ref> <label> (was ~/bench/calls1024.sh): calls1020.sh with p2p/authrpc/torrent ports moved off the archive erigon's 30303/8551/42069.
 # SMOKE=1: erigon only, the div-loop fixture only (block body, then latest), 5 s of wrk.
 export PATH=/home/erigon/sdk/go1.27.1/bin:/home/erigon/go/bin:$PATH GOTOOLCHAIN=local
 B2=/home/erigon/bench B=/home/erigon/bench E=/home/erigon/erigon DONE=CALLS
@@ -16,6 +16,7 @@ fi
 until flock -n /tmp/sweep20.lock true; do sleep 10; done
 ARMS="erigon reth" SWEEP_LIB=1 source /home/erigon/fair4/sweep21.sh
 OUT=$D ERIGON_BIN=$EBIN
+RP=8947 # sweep21's 8945 is also erigon-v3ch's (lab v3n0.sh) HTTP port
 PORTS="--port=30403 --authrpc.port=8651 --torrent.port=42169"
 erigon_up() { systemd-run --user -P -t -G --wait -p MemoryMax=$MEM --unit=erigon-bench \
     taskset -c "$SRV" "$ERIGON_BIN" --datadir "$DD" --chain=mainnet --prune.mode=full \
@@ -30,8 +31,10 @@ reth_up() { systemctl --user reset-failed reth-bench 2>/dev/null
     --rpc-cache.max-blocks 16 > "$OUT/reth-$1.log" 2>&1 & }
 echo "vm-bench $(git -C ~/vm-bench log -1 --format='%h %cd' --date=short) archive-erigon=$(pgrep -cx erigon) load=$(cut -d' ' -f1-3 /proc/loadavg)"
 (cd ~/vm-bench && run/calls.py | head -1 | cut -f2) > $D/first-body
-measure() { # measure <label> <url> <csv>
-  echo "$1 head=$(( $(curl -s -m 10 -X POST -H 'Content-Type: application/json' --data '{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]}' $2 | jq -r .result) )) $(date -u +%T)"
+measure() { # measure <label> <url> <csv>; the node at <url> must report the client <label> starts with
+  local cv; cv=$(curl -s -m 10 -X POST -H 'Content-Type: application/json' --data '{"jsonrpc":"2.0","id":1,"method":"web3_clientVersion","params":[]}' $2 | jq -r .result)
+  case "${cv,,}" in "${1%%-*}"*) ;; *) echo "WRONG_NODE $1: $2 answers as ${cv:-nothing}"; : > $D/$3; return 1;; esac
+  echo "$1 $cv head=$(( $(curl -s -m 10 -X POST -H 'Content-Type: application/json' --data '{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]}' $2 | jq -r .result) )) $(date -u +%T)"
   taskset -c $LOAD wrk -t4 -c16 -d60s --timeout 30s -s $B2/bodies3.lua $2 -- $D/first-body > $D/warm-$1.txt
   (cd ~/vm-bench && SECS=10 taskset -c $LOAD run/calls.sh $1 $2 > $D/$3 2> $D/$3.err); echo "$1 calls.sh rc=$? rows=$(wc -l < $D/$3) latest=$(grep -c ',latest$' $D/$3) failed=$(grep -c 'call failed' $D/$3.err)"
 }
@@ -53,5 +56,5 @@ RV=$($HOME/reth/reth --version | sed -n '1s/Reth Version: //p')
 reth_up x; wait_stable $RP || { echo NO_RESPONSE reth; tail -20 $D/reth-x.log; reth_down x; echo CALLS_DONE; exit 1; }
 AT_FROM=$D/calls-erigon.csv measure reth-$RV http://127.0.0.1:$RP/ calls-reth.csv
 reth_down x
-(cd ~/vm-bench && run/calls-match.py $D/calls-erigon.csv $D/calls-reth.csv > $D/calls.csv)
+(cd ~/vm-bench && run/calls-match.py $(for c in calls-erigon.csv calls-reth.csv; do [ -s $D/$c ] && echo $D/$c; done) > $D/calls.csv)
 echo CALLS_DONE
