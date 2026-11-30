@@ -171,6 +171,7 @@ tr.more button{font:inherit;font-size:14px;background:none;border:1px solid var(
 <h2 id="sc-title" data-fair="evm" hidden>EEST benchmark scenario</h2>
 <div class="note" id="sc-bt-note" hidden></div>
 <section class="race" id="sc-bt-race" hidden></section>
+<div class="wrap" id="sc-bt-gevm" hidden></div>
 <h3 id="sc-st-title" data-fair="st" hidden>erigon builds per scenario sub-test</h3>
 <div class="note" id="sc-st-sum" hidden></div>
 <div class="note" id="sc-st-note" hidden></div>
@@ -181,6 +182,7 @@ tr.more button{font:inherit;font-size:14px;background:none;border:1px solid var(
 <h2 id="in-title" data-fair="evm" hidden>EEST benchmark instruction</h2>
 <div class="note" id="in-bt-note" hidden></div>
 <section class="race" id="in-bt-race" hidden></section>
+<div class="wrap" id="in-bt-gevm" hidden></div>
 <h3 id="in-st-title" data-fair="st" hidden>erigon builds per instruction and precompile sub-test</h3>
 <div class="note" id="in-st-sum" hidden></div>
 <div class="note" id="in-st-note" hidden></div>
@@ -363,7 +365,7 @@ const layoutTag = f => (data.layoutSensitive || []).includes(f) ? ' <span class=
 const gcTag = f => (data.gcNoisy || []).includes(f) ? ' <span class="tag" title="GC-noisy: one nightly sample swings ±15-30% (run/gc-noisy.txt)">GC</span>' : "";
 // px: the section's id prefix; groups: the EEST file groups it shows.
 function btSection(px, groups, what) {
-  for (const id of ["title", "bt-note", "bt-race", "bt", "bt-files"]) document.getElementById(px + id).hidden = false;
+  for (const id of ["title", "bt-note", "bt-race", "bt-gevm", "bt", "bt-files"]) document.getElementById(px + id).hidden = false;
   const files = Object.keys(btRun.bt).filter(f => groups.includes(f.split("/")[0])).sort();
   // trie-no clients keep state in memory and compute no state root, so they are not peers of a node
   const noTrie = c => c === "revme" || c === "gevm" || c === "erigon-notrie";
@@ -399,6 +401,10 @@ function btSection(px, groups, what) {
   document.getElementById(px + "bt-race").innerHTML = ref ? bars("trie-yes", means.filter(r => !noTrie(r.c)), btBase) +
     (means.some(r => noTrie(r.c)) ? bars("trie-no (no state root, not comparable with erigon; ratios are erigon-notrie / client)", means.filter(r => noTrie(r.c)), means.some(r => r.c === "erigon-notrie") && "erigon-notrie") : "") :
     `<p class="note">No hero: fewer than half of erigon's ${heroFiles.length} ${what} blocks are valid (not grey).</p>`;
+  const vg = heroFiles.filter(f => btRun.bt[f]?.["erigon-notrie"] && btRun.bt[f]?.gevm).map(f => ({ f, a: btGgas(f, "erigon-notrie"), b: btGgas(f, "gevm"), grey: btGrey(f, "erigon-notrie") || btGrey(f, "gevm") }))
+    .sort((x, y) => x.grey - y.grey || x.a / x.b - y.a / y.b);
+  document.getElementById(px + "bt-gevm").innerHTML = vg.length ? `<h3>erigon-notrie vs gevm per ${what} test, worst first: execution only, gevm keeps state in memory</h3><table><thead><tr><th>file</th><th>erigon-notrie Ggas/s</th><th>gevm Ggas/s</th><th>e-notrie/gevm</th></tr></thead><tbody>` +
+    body(vg.map(r => `<tr><td class="f">${r.f}${layoutTag(r.f)}</td><td class="${r.grey ? "gas" : ""}">${fmt(r.a, 2)}</td><td class="${r.grey ? "gas" : ""}">${fmt(r.b, 2)}</td>${r.grey ? `<td class="ratio"><span class="n even">–</span></td>` : ratioCell(r.a / r.b)}</tr>`)) + "</tbody></table>" : "";
   const bo = btClients.filter(c => c !== btBase);
   const span = (cs, l) => cs.length ? `<th colspan="${cs.length}">${l}</th>` : "";
   document.getElementById(px + "bt").innerHTML = `<table><thead><tr><th></th>${span(btClients.filter(c => !noTrie(c)), "trie-yes")}${span(btClients.filter(noTrie), "trie-no")}${span(bo.filter(c => !noTrie(c)), "trie-yes")}${span(bo.filter(noTrie), "trie-no")}</tr><tr><th>file</th>${btClients.map(c => `<th>${name(c)}</th>`).join("")}${bo.map(c => `<th>e/${name(c)}</th>`).join("")}</tr></thead><tbody>` +
