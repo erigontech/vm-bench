@@ -2700,5 +2700,45 @@
       "node clz_same x0.93 (1) after x0.91 on 11-27: down a second night, but 8020 Mgas/s is inside its 10-night band (7615 to 9496), not bisected; node tstore x0.69 (4), pc_op x0.83 (1), selfbalance x0.86 (2), identity x0.87 (1), bls12_pairing x0.90 (5), alt_bn128 x0.91 (20): one night, unconfirmed (BAL-on tstore re-ran as noise); node codesize x1.09 is back",
       "EVM push x0.93 takes back the 11-27 x1.10; jumpi_fallthrough x0.95, codecopy_benchmark x0.96: one night, unconfirmed; not_op x0.91, clz_diff x0.93, memory_access x0.94 are layout-sensitive rows"
     ]
+  },
+  {
+    "date": "2026-11-29",
+    "old": "c526a8995c7392a335cec4f082db084bfb8e2f30",
+    "new": "0b2bb29d2b",
+    "evm": {
+      "mgas": 1259.2,
+      "ratio": 0.896,
+      "best": "nethermind",
+      "valid": 52,
+      "noise": 0.8,
+      "fixtures": "tests-benchmark@v0.0.9"
+    },
+    "node": {
+      "mgas": 11561.5,
+      "ratio": 1.347,
+      "best": "nethermind",
+      "valid": 1073,
+      "noise": 0.9,
+      "fixtures": "tests-benchmark@v0.0.9"
+    },
+    "nodebal": {
+      "mgas": 11098.0,
+      "ratio": 0.862,
+      "best": "reth",
+      "valid": 1161,
+      "noise": 0.3,
+      "fixtures": "glamsterdam-devnet@v8.1.4"
+    },
+    "note": "main 2026-11-29 0b2bb29d2b; EVM x1.00, node x1.01, BAL-on x1.00; node and BAL-on peers re-measured the same night (peers x0.98 to x1.01); no failed rows",
+    "shipped": [
+      "#26974 re-run a stale tx after its writer commits, not tx-1; #26995 store executed code without a second copy; #26493 CodeHash and StorageOfAbsentAccount integrity checks; the rest is CL and cmd (#27012, #27042, #27014, #27039, #26931)"
+    ],
+    "better": [
+      "node selfbalance x1.27 (2), swap x1.17 (16), jump_benchmark x1.15 (1), jumps x1.15 (1), alt_bn128 x1.14 (19), alt_bn128_benchmark x1.14 (5), clz_same x1.13 (1), pc_op x1.11 (1): mostly back after the 11-28 drops, one night, not bisected; BAL-on selfdestruct_initcode x1.20 (3), tload x1.18 (4), alt_bn128_benchmark x1.17 (5), tstore x1.13 (4), selfdestruct_created x1.11 (2), jumpdests x1.10 (1), alt_bn128 x1.09 (22), calldataload x1.09 (7): one night, maybe #26995 (code copy) for the call and selfdestruct rows, not bisected; EVM: no block moved 3% or more"
+    ],
+    "worse": [
+      "BAL-on clz_diff x0.86 (1) CONFIRMED (re-run x0.89, x0.89), a layout-sensitive row in the EVM tier, not bisected; iszero x0.84, clz_same x0.86, identity x0.91, returndatasize_zero x0.92, bls12_g1_msm x0.92, codecopy_benchmark x0.93, storage_access_warm_benchmark x0.93 are night-to-night variance (re-run x0.96 to x1.02); dup x0.93 (16), ripemd160_fixed_size, callvalue_from_call, callvalue_from_origin, gas_op, jumpi_fallthrough, identity_fixed_size, jumps, swap x0.93 to x0.95 had no re-run: unconfirmed",
+      "node bls12_g1_msm x0.86 (3), blake2f_uncachable x0.90 (4), identity_uncachable x0.92 (3), point_evaluation x0.93 (1), keccak_max_permutations x0.94 (1), unchunkified_bytecode x0.94 (7), calldataload x0.94 (7), dup x0.94 (16): one night, unconfirmed; all were up on 11-28, so none holds two nights; dup is down in both node tiers, possible cause #26974, not bisected"
+    ]
   }
 ]
