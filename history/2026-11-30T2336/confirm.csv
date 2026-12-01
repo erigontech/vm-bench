@@ -1,0 +1,11 @@
+family,nightly_ratio,rerun_ratio,verdict
+test_blobhash,0.944,,SKIPPED
+test_call_frame_context_ops,0.949,,SKIPPED
+test_tstore,0.843,0.996,NOISE
+test_jump_benchmark,0.904,0.970,NOISE
+test_returndatasize_zero,0.910,1.071,NOISE
+test_identity_uncachable,0.912,0.974,NOISE
+test_storage_access_warm,0.915,0.940 1.032,NOISE
+test_storage_access_cold_benchmark,0.925,0.980,NOISE
+test_point_evaluation_uncachable,0.937,1.021,NOISE
+test_jumpis,0.937,1.057,NOISE
