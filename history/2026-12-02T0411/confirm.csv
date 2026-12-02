@@ -1,0 +1,10 @@
+family,nightly_ratio,rerun_ratio,verdict
+test_sha256_fixed_size,0.941,,SKIPPED
+test_creates_reverting_initcode,0.851,1.012,NOISE
+test_selfdestruct_initcode,0.877,1.043,NOISE
+test_codesize,0.891,1.098,NOISE
+test_jumpi_fallthrough,0.911,1.107,NOISE
+test_call_opcodes_to_precompile,0.923,0.984,NOISE
+test_storage_access_warm_benchmark,0.933,1.002,NOISE
+test_comparison,0.934,0.986,NOISE
+test_storage_access_cold,0.940,0.979,NOISE
