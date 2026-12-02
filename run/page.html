@@ -250,9 +250,10 @@ if (prog.length) {
   const pl = prog[prog.length - 1];
   const link = t => esc(t).replace(/#(\d+)/g, '<a href="https://github.com/erigontech/erigon/pull/$1">#$1</a>');
   const sha = s => s.slice(0, 10);
+  const nz = x => x == null ? "" : `, noise ±${x}%`;
   shown.push(["Progress", `main ${sha(pl.new)}${dbgPt ? `, dbg ${sha(dbgPt.new)}` : ""}`, pl.date]);
   document.getElementById("prog-note").textContent = `Erigon on each measured main; the other clients keep their published numbers. ` +
-    `EVM: geometric mean over the instruction and scenario blocks, noise ±${pl.evm.noise}%. Node: geometric mean over all tests, noise ±${prog.filter(r => r.node).pop().node.noise}%. ` +
+    `EVM: geometric mean over the instruction and scenario blocks${nz(pl.evm.noise)}. Node: geometric mean over all tests${nz(prog.filter(r => r.node).pop().node.noise)}. ` +
     `Erigon / best client: erigon's geometric mean divided by the best other client's on the same cells. The journal's Better and Worse list only cells that moved past their noise. ` +
     `≠ on a chart: the point does not compare with the one before it, so the line breaks. ▼ on a Mgas/s chart: a fall past the noise, linked to the journal entry that names it.`;
   const cardId = r => `j-${r.date}-${r.new.slice(0, 7)}`;
