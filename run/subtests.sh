@@ -23,7 +23,7 @@ export DOTNET_ROOT=${DOTNET_ROOT:-$HOME/.dotnet} NETHTEST=${NETHTEST:-$HOME/neth
 now() { perl -MTime::HiRes=time -e 'printf "%.0f", time * 1e3'; }
 # run <arm index> <sub-test> <file to time>: nethermind times the file second in one process, after a pass of the sub-test
 run() {
-	if [ -n "${bins[$1]}" ]; then env ERIGON_COMMITMENT_V3=true NO_BACKGROUND_E3_BUILD=true EXEC3_WORKERS=1 "${bins[$1]}" blocktest "$3" >/dev/null; return; fi
+	if [ -n "${bins[$1]}" ]; then env NO_BACKGROUND_E3_BUILD=true EXEC3_WORKERS=1 "${bins[$1]}" blocktest "$3" >/dev/null; return; fi
 	case ${names[$1]} in
 	geth) evm blocktest "$3" >/dev/null ;;
 	revme) revme blockchaintest "$3" >/dev/null ;;

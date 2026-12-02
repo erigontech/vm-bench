@@ -42,8 +42,6 @@ for x in reth=paradigmxyz/reth=ghcr.io/paradigmxyz/reth nethermind=NethermindEth
 	IFS== read -r c repo img <<< "$x"
 	t=$(latest "$repo") && imgs+=("IMG_$c=$img:$t")
 done
-# Erigon runs commitment v3 in both node tiers; confirm.sh and confirm-off.sh re-run both mains with the same env.
-export ERIGON_ENV=ERIGON_COMMITMENT_V3=true
 env "${imgs[@]}" ERIGON_SRC=$src ORDER="erigon reth nethermind geth" run/node.sh > results/node-nightly.log 2>&1 || echo "node tier failed, see results/node-nightly.log" >> results/build-errors.txt
 # Rivals at their latest main/master, re-measured only when an image changed; before erigon, so erigon's run is the newest.
 BALFIX=${BALFIX:-$HOME/bench/balfix} ERIGON_SRC=$src run/rivals.sh > results/rivals-nightly.log 2>&1 || echo "rivals BAL-on run failed, see results/rivals-nightly.log" >> results/build-errors.txt

@@ -61,7 +61,7 @@ idle() {
 	while pgrep -f "benchmarkoor run" > /dev/null; do sleep 15; done
 	docker ps -q --filter name=benchmarkoor- | xargs -r docker rm -f > /dev/null
 }
-# ERIGON_ENV="K=V,K=V": environment of the erigon container (e.g. ERIGON_COMMITMENT_V3=true).
+# ERIGON_ENV="K=V,K=V": environment of the erigon container (e.g. NEWPAYLOAD_PHASES=true).
 erigon_env() {
 	[ $1 = erigon ] && [ -n "${ERIGON_ENV:-}" ] || return 0
 	echo "      environment:"
