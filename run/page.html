@@ -251,6 +251,7 @@ if (prog.length) {
   const link = t => esc(t).replace(/#(\d+)/g, '<a href="https://github.com/erigontech/erigon/pull/$1">#$1</a>');
   const sha = s => s.slice(0, 10);
   const nz = x => x == null ? "" : `, noise ±${x}%`;
+  const num = v => typeof v === "number", na = (o, m, f) => num(o?.[m]) ? f(o[m]) : `<span title="${esc(o?.reason || "")}">n/a</span>`;
   shown.push(["Progress", `main ${sha(pl.new)}${dbgPt ? `, dbg ${sha(dbgPt.new)}` : ""}`, pl.date]);
   document.getElementById("prog-note").textContent = `Erigon on each measured main; the other clients keep their published numbers. ` +
     `EVM: geometric mean over the instruction and scenario blocks${nz(pl.evm.noise)}. Node: geometric mean over all tests${nz(prog.filter(r => r.node).pop().node.noise)}. ` +
@@ -263,7 +264,7 @@ if (prog.length) {
   const breakOf = (p, c, date) => {
     const tag = f => f.replace(/^.*@/, ""), m = c.mgas / p.mgas, peers = m / (c.ratio / p.ratio), x = `×${peers.toFixed(2)}`;
     if (p.fixtures !== c.fixtures) return { date, both: true, why: `fixtures ${tag(p.fixtures)} → ${tag(c.fixtures)}` };
-    if (!moved(peers)) return null;
+    if (![p.mgas, c.mgas, p.ratio, c.ratio].every(num) || !moved(peers)) return null;
     if (p.valid && p.valid !== c.valid) return { date, both: true, why: `tests compared ${p.valid} → ${c.valid}` };
     if (p.best !== c.best) return { date, both: false, why: `best client ${name(p.best)} → ${name(c.best)}` };
     return moved(m) ? { date, both: true, why: `harness or box change, all clients ${x}` } : { date, both: false, why: `other clients moved ${x}` };
@@ -272,7 +273,7 @@ if (prog.length) {
   const TIERS = [["evm", "EVM"], ["node", "Node BAL-off"], ["nodebal", "Node BAL-on"]].map(([k, t]) => {
     const rs = prog.filter(r => r[k]), br = rs.map((r, i) => i ? breakOf(rs[i - 1][k], r[k], r.date) : null);
     const reg = rs.map((r, i) => {
-      if (!i || br[i]?.both) return null;
+      if (!i || br[i]?.both || ![r[k].mgas, rs[i - 1][k].mgas, r[k].noise, rs[i - 1][k].noise].every(num)) return null;
       const d = r[k].mgas / rs[i - 1][k].mgas, noise = Math.max(r[k].noise, rs[i - 1][k].noise) / 100;
       return d < 1 - noise && tierWord[k].test([...(r.worse || []), r.note || ""].join(" ")) ? { pct: (d - 1) * 100, id: cardId(r) } : null;
     });
@@ -283,16 +284,17 @@ if (prog.length) {
     const then = (m, f, days) => {
       const cut = new Date(Date.parse(l.date) - days * 864e5).toISOString().slice(0, 10), i = rs.findLastIndex(r => r.date <= cut), head = `${days} d ago`;
       if (i < 0) return `<div class="ne"><small>${head}</small><span class="d">less than ${days} days of history, first point ${short(rs[0].date)}</span></div>`;
-      const p = rs[i][k], pct = 100 * (l[k][m] / p[m] - 1), noise = Math.max(l[k].noise, p.noise);
+      const p = rs[i][k], pct = 100 * (l[k][m] / p[m] - 1), noise = num(l[k].noise) && num(p.noise) ? Math.max(l[k].noise, p.noise) : null;
       const nb = br.slice(i + 1).filter(b => b && (m === "ratio" || b.both)), last = nb[nb.length - 1];
-      const d = last ? `<span class="d">≠ ${short(last.date)} ${esc(last.why)}</span>` :
+      const d = last ? `<span class="d">≠ ${short(last.date)} ${esc(last.why)}</span>` : !num(l[k][m]) || !num(p[m]) ? `<span class="d">n/a</span>` :
+        noise == null ? `<span class="d" title="no noise for this tier, so no ▲ ▼">${pct > 0 ? "+" : ""}${pct.toFixed(1)}%</span>` :
         `<span class="d ${Math.abs(pct) <= noise ? "even" : pct > 0 ? "win" : "loss"}">${Math.abs(pct) <= noise ? "= within noise" : `${pct > 0 ? "▲ +" : "▼ "}${pct.toFixed(1)}%`}</span>`;
-      return `<div${last ? ` class="ne" title="${esc(nb.map(b => `${short(b.date)} ${b.why}`).join("\n"))}"` : ""}><small>${head}, ${short(rs[i].date)}</small><b>${f(p[m])}</b>${d}</div>`;
+      return `<div${last ? ` class="ne" title="${esc(nb.map(b => `${short(b.date)} ${b.why}`).join("\n"))}"` : ""}><small>${head}, ${short(rs[i].date)}</small><b>${na(p, m, f)}</b>${d}</div>`;
     };
     const mg = v => v.toFixed(0), ra = v => "×" + v.toFixed(2), st = k === "evm" ? [] : tierStale(k), uf = unfair(k), off = st.length || uf.length;
     return `<div class="tier"><div class="tn">${t}<small>main ${short(l.date)}${staleBadge(l.date)}</small></div>` +
-      `<div><small>Mgas/s now</small><b>${mg(l[k].mgas)}</b></div>${then("mgas", mg, 7)}${then("mgas", mg, 30)}` +
-      `<div${uf.length ? ` class="ne" title="${esc(uf.join("\n"))}"` : ""}><small>/ best now (${name(l[k].best)})</small><b>${st.length ? "stale" : uf.length ? "not like-for-like" : ra(l[k].ratio)}</b></div>${off ? "<div></div><div></div>" : then("ratio", ra, 7) + then("ratio", ra, 30)}</div>`;
+      `<div><small>Mgas/s now</small><b>${na(l[k], "mgas", mg)}</b></div>${then("mgas", mg, 7)}${then("mgas", mg, 30)}` +
+      `<div${uf.length ? ` class="ne" title="${esc(uf.join("\n"))}"` : ""}><small>/ best now (${name(l[k].best) ?? "n/a"})</small><b>${st.length ? "stale" : uf.length ? "not like-for-like" : na(l[k], "ratio", ra)}</b></div>${off ? "<div></div><div></div>" : then("ratio", ra, 7) + then("ratio", ra, 30)}</div>`;
   };
   document.getElementById("tiers").innerHTML = TIERS.filter(x => x.rs.length).map(tierLine).join("") +
     `<p class="note" style="margin:10px 0 0">▲ ▼ = now against that day, past the noise of the tier. ≠ = a fixture, harness or other-client change lies between the two points, so the numbers do not compare. / best = erigon divided by the best other client, shown only for a fair tier (see its section). 7 and 30 days ago: ${fairBadge("progress")}</p>`;
@@ -304,7 +306,8 @@ if (prog.length) {
   // one series per fixture tag: a fixture change starts a new line, the old points stay, a dashed rule marks the break
   const spark = (vals, f, fx, rows = prog, dv, marks) => {
     // the y range spans at least 10% of the value, so a move inside the noise stays a flat line
-    const all = dv ? [...vals, dv.v] : vals, w = 420, h = 110, p = 40, lo = Math.min(...all), hi = Math.max(...all), sp = Math.max(hi - lo, hi * 0.1) || 1, mid = (hi + lo) / 2;
+    if (dv && !num(dv.v)) dv = null;
+    const all = (dv ? [...vals, dv.v] : vals).filter(num), w = 420, h = 110, p = 40, lo = Math.min(...all), hi = Math.max(...all), sp = Math.max(hi - lo, hi * 0.1) || 1, mid = (hi + lo) / 2;
     // the dbg point keeps a fixed gap after the last main point, so its dashed segment stays visible
     const n = vals.length, gap = dv ? 30 : 0, x = i => i >= n ? w - p : p + i * (w - 2 * p - gap) / Math.max(1, n - 1), y = v => 22 + (h - 46) * (0.5 - (v - mid) / sp);
     // With many points only every step-th one (and the first and last) carries a value and a date; every dot has a hover title.
@@ -312,24 +315,24 @@ if (prog.length) {
     const step = Math.ceil(n / 7), last = dv ? n - 1 - step : n - 1, lab = i => i === 0 || (!dv && i === n - 1) || (i % step === 0 && last - i >= step / 2);
     const segs = [];
     vals.forEach((v, i) => (i && fx[i] === fx[i - 1] && !marks?.br[i] ? segs[segs.length - 1] : segs[segs.push([]) - 1]).push(i));
-    return `<svg viewBox="0 0 ${w} ${h}" role="img">` + segs.map(s => `<polyline class="ln erigon" points="${s.map(i => x(i) + "," + y(vals[i])).join(" ")}"/>`).join("") +
+    return `<svg viewBox="0 0 ${w} ${h}" role="img">` + segs.map(s => `<polyline class="ln erigon" points="${s.filter(i => num(vals[i])).map(i => x(i) + "," + y(vals[i])).join(" ")}"/>`).join("") +
       segs.slice(1).map((s, j) => { const bx = (x(s[0] - 1) + x(s[0])) / 2; return `<line class="ax" x1="${bx}" x2="${bx}" y1="8" y2="${h - 18}" stroke-dasharray="3 3"/><text class="tick" x="${bx + 4}" y="${h - 18 - 11 * (j % 2)}">${fx[s[0]] === fx[s[0] - 1] ? "≠" : String(fx[s[0]]).replace(/^.*@/, "")}${marks?.br[s[0]] ? `<title>${esc(marks.br[s[0]])}</title>` : ""}</text>`; }).join("") +
-      vals.map((v, i) => `<circle class="dot erigon" cx="${x(i)}" cy="${y(v)}"><title>${rows[i].date.slice(5)}: ${f(v)}</title></circle>` +
+      vals.map((v, i) => !num(v) ? "" : `<circle class="dot erigon" cx="${x(i)}" cy="${y(v)}"><title>${rows[i].date.slice(5)}: ${f(v)}</title></circle>` +
         (lab(i) ? `<text class="end erigon" x="${x(i)}" y="${y(v) - 8}" text-anchor="middle">${f(v)}</text>` : "")).join("") +
       (marks?.reg || []).map((g, i) => g ? `<a href="#${g.id}"><title>${rows[i].date.slice(5)}: ${g.pct.toFixed(1)}%, see the journal</title><circle cx="${x(i)}" cy="${y(vals[i]) + 6}" r="11" fill="transparent"/><path class="reg" d="M${x(i) - 4} ${y(vals[i]) + 5}h8l-4 7z"/></a>` : "").join("") +
       rows.map((r, i) => lab(i) ? `<text class="tick" x="${x(i)}" y="${h - 4}" text-anchor="middle">${r.date.slice(5)}</text>` : "").join("") +
-      (dv ? `<line class="ln dbg" x1="${x(n - 1)}" y1="${y(vals[n - 1])}" x2="${x(n)}" y2="${y(dv.v)}"/><circle class="dot dbg" cx="${x(n)}" cy="${y(dv.v)}"/>` +
+      (dv ? (num(vals[n - 1]) ? `<line class="ln dbg" x1="${x(n - 1)}" y1="${y(vals[n - 1])}" x2="${x(n)}" y2="${y(dv.v)}"/>` : "") + `<circle class="dot dbg" cx="${x(n)}" cy="${y(dv.v)}"/>` +
         `<text class="tick dbg" x="${x(n)}" y="${h - 4}" text-anchor="end">dbg</text>` : "") + "</svg>";
   };
   document.getElementById("prog-trend").innerHTML = (dbgPt ? `<div class="build" style="grid-column:1/-1"><b>○ dbg (main + open PRs) ${sha(dbgPt.new)}</b>, ${dbgPt.date}: today's build, drawn after the main points; the next main point replaces it.</div>` : "") +
     TIERS.map(({ k, t, rs, br, reg }) => {
     const l = rs[rs.length - 1], dk = dbgPt?.[k], dv = m => dk && { v: dk[m], sha: dbgPt.new };
     const mm = { br: br.map(b => b?.both ? b.why : null), reg }, mr = { br: br.map(b => b?.why || null) };
-    const cap = (m, f) => `<p class="note" style="margin:0 0 2px">main ${l.date.slice(5)}: <b>${f(l[k][m])}</b>` +
-      (dk ? ` · <b style="color:#c2410c">dbg ${sha(dbgPt.new)}: ${f(dk[m])}</b> (×${(dk[m] / l[k][m]).toFixed(2)} of main)` : "") + `</p>`;
+    const cap = (m, f) => `<p class="note" style="margin:0 0 2px">main ${l.date.slice(5)}: <b>${na(l[k], m, f)}</b>` +
+      (num(dk?.[m]) && num(l[k][m]) ? ` · <b style="color:#c2410c">dbg ${sha(dbgPt.new)}: ${f(dk[m])}</b> (×${(dk[m] / l[k][m]).toFixed(2)} of main)` : "") + `</p>`;
     return !l ? "" :
     `<div class="chart"><h3>${t}: erigon Mgas/s, ${l[k].fixtures}</h3>${cap("mgas", v => v.toFixed(0))}${spark(rs.map(r => r[k].mgas), v => v.toFixed(0), rs.map(r => r[k].fixtures), rs, dv("mgas"), mm)}${marksNote(mm, rs)}</div>` +
-    `<div class="chart"><h3>${t}: erigon / best client (${l[k].best})</h3>${cap("ratio", v => "×" + v.toFixed(2))}${spark(rs.map(r => r[k].ratio), v => "×" + v.toFixed(2), rs.map(r => r[k].fixtures), rs, dv("ratio"), mr)}${marksNote(mr, rs)}</div>`; }).join("") + scenarioCharts();
+    `<div class="chart"><h3>${t}: erigon / best client (${l[k].best ?? "n/a"})</h3>${cap("ratio", v => "×" + v.toFixed(2))}${spark(rs.map(r => r[k].ratio), v => "×" + v.toFixed(2), rs.map(r => r[k].fixtures), rs, dv("ratio"), mr)}${marksNote(mr, rs)}</div>`; }).join("") + scenarioCharts();
   // EEST scenario blocks per measured main, latest point per day; the hollow point is the latest dbg build when it is newer.
   function scenarioCharts() {
     const sc = data.scenario || [], byDay = {};
@@ -347,7 +350,7 @@ if (prog.length) {
   const JOURNAL = 7, cards = [...prog, ...(dbgPt ? [dbgPt] : [])].reverse().map((r, i) =>
     `<details class="card" id="${cardId(r)}"${i ? "" : " open"}><summary><b>${r.date}</b>${r.dbg ? ` · <b class="tag" style="color:#c2410c">dbg (main + open PRs) ${sha(r.new)}</b>` : ""} · ` +
     (r.old ? `<a href="https://github.com/erigontech/erigon/compare/${r.old}...${r.new}">${sha(r.old)}..${sha(r.new)}</a>` : `main ${sha(r.new)}, first point`) +
-    ` · EVM ${r.evm.mgas.toFixed(1)}${r.node ? `, node ${r.node.mgas.toFixed(1)}` : ""} Mgas/s` +
+    ` · EVM ${na(r.evm, "mgas", v => v.toFixed(1))}${r.node ? `, node ${na(r.node, "mgas", v => v.toFixed(1))}` : ""} Mgas/s` +
     (prog.indexOf(r) > 0 && r.evm.fixtures !== prog[prog.indexOf(r) - 1].evm.fixtures ? ` · EVM fixtures now ${r.evm.fixtures}, not comparable with earlier points` : "") + (r.note ? ` · ${r.note}` : "") + `</summary>` +
     sec("Shipped", r.shipped) + sec("Better", r.better) + sec("Worse", r.worse) + sec("Bottlenecks", r.bottlenecks) + "</details>");
   document.getElementById("prog-journal").innerHTML = `<h3 style="margin:28px 0 6px;font-size:15px">Journal</h3>` + cards.slice(0, JOURNAL).join("") +

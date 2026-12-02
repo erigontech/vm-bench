@@ -2678,7 +2678,8 @@
       "ratio": 1.323,
       "best": "nethermind",
       "valid": 1073,
-      "noise": 0.9,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
       "fixtures": "tests-benchmark@v0.0.9"
     },
     "nodebal": {
@@ -2686,7 +2687,8 @@
       "ratio": 0.87,
       "best": "reth",
       "valid": 1161,
-      "noise": 0.3,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
       "fixtures": "glamsterdam-devnet@v8.1.4"
     },
     "note": "main 2026-11-28 c526a8995c; EVM x1.01, node x1.04, BAL-on x1.07; node and BAL-on peers re-measured the same night (BAL-on with the ethpandaops main images); EVM exp_bench_arithmetic fell under the valid-cell bar, so 52 valid blocks; no failed rows; BAL-off tier: first commitment v3 night (harness change, not a regression; part of node x1.04 is that switch); 11-27 is the last v2 night",
@@ -2716,19 +2718,21 @@
       "fixtures": "tests-benchmark@v0.0.9"
     },
     "node": {
-      "mgas": 11561.5,
-      "ratio": 1.347,
+      "mgas": 11560.4,
+      "ratio": 1.365,
       "best": "nethermind",
       "valid": 1073,
-      "noise": 0.9,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
       "fixtures": "tests-benchmark@v0.0.9"
     },
     "nodebal": {
-      "mgas": 11098.0,
-      "ratio": 0.862,
+      "mgas": 11098.5,
+      "ratio": 0.857,
       "best": "reth",
       "valid": 1161,
-      "noise": 0.3,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
       "fixtures": "glamsterdam-devnet@v8.1.4"
     },
     "note": "main 2026-11-29 0b2bb29d2b; EVM x1.02, node x1.01, BAL-on x1.00; node and BAL-on peers re-measured the same night (peers x0.98 to x1.01); no failed rows",
@@ -2757,19 +2761,21 @@
       "fixtures": "tests-benchmark@v0.0.9"
     },
     "node": {
-      "mgas": 11896.8,
-      "ratio": 1.369,
+      "mgas": 11891.3,
+      "ratio": 1.392,
       "best": "nethermind",
       "valid": 1073,
-      "noise": 0.9,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
       "fixtures": "tests-benchmark@v0.0.9"
     },
     "nodebal": {
-      "mgas": 11408.7,
-      "ratio": 0.882,
-      "best": "reth",
+      "mgas": 11398.5,
+      "ratio": 0.887,
+      "best": "nethermind",
       "valid": 1161,
-      "noise": 0.3,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
       "fixtures": "glamsterdam-devnet@v8.1.4"
     },
     "note": "main 2026-11-30 f3548add80; EVM x0.99, node x1.03, BAL-on x1.03; node and BAL-on peers re-measured the same night (peers x0.99 to x1.01); no failed rows",
