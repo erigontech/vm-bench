@@ -2833,5 +2833,48 @@
       "node jumps x0.95 (1) is down a second night (x0.87 on 11-30, x0.88 vs 11-26), no exec PR in the range, not bisected; bls12_g1_msm x0.82 (3), iszero x0.87 (1), p256verify x0.90 (3), codesize x0.92 (1), comparison x0.92 (5), contract_calling_many_addresses x0.93 (8), create x0.93 (20), log x0.96 (60), storage_access_cold x0.96 (14): one night, unconfirmed",
       "EVM x0.96 follows the (*EVM).run layout shift: layout-sensitive shifts x0.82, codesize x0.85, gas_op x0.85, blobhash x0.87, jumpdests x0.89, comparison x0.91, calldatasize x0.91; tx_context and block_context_ops x0.94 to x0.95 are down a second night, both layout-sensitive; callvalue_from_call x0.89, jump_benchmark x0.92, jumpi_fallthrough, codecopy_benchmark, extcodecopy_warm x0.94, keccak, jumpis x0.95: one night, unconfirmed"
     ]
+  },
+  {
+    "date": "2026-12-02",
+    "old": "c4b98f54aef20e22905e73d7a502ab0cf8d010a3",
+    "new": "56eab52c936ed8193bd5d0890b66fa27386bc1d7",
+    "evm": {
+      "mgas": 1202.1,
+      "ratio": 0.838,
+      "best": "nethermind",
+      "valid": 52,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.9"
+    },
+    "node": {
+      "mgas": 12007.8,
+      "ratio": 1.364,
+      "best": "nethermind",
+      "valid": 1073,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.9"
+    },
+    "nodebal": {
+      "mgas": 11684.1,
+      "ratio": 0.902,
+      "best": "nethermind",
+      "valid": 1161,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "glamsterdam-devnet@v8.1.4"
+    },
+    "note": "main 2026-12-02 56eab52c93; nightly 12-02 22:18 to 12-03 00:22 UTC; EVM x0.98, node x1.01, BAL-on x1.01; EVM mgas moves mostly because exp_bench_arithmetic went grey (twin share 0.302 > 0.3), the 52 blocks valid both nights are x1.005; node peer nethermind 2.2.2 -> 2.3.0 (nethermind node rows x1.07), BAL-on peers x1.00; no failed rows",
+    "shipped": [
+      "block execution: #26941 ApplyWrites skips categories a tx did not write (https://github.com/erigontech/erigon/pull/26941); #27057 send MODEXP with small exponents and 33-192-byte moduli to evmone (https://github.com/erigontech/erigon/pull/27057); #27187 one v3 branch prefetch worker per GOMAXPROCS (https://github.com/erigontech/erigon/pull/27187); #27103 invalidate a field read whose cell a re-run drops (https://github.com/erigontech/erigon/pull/27103); #27109 per-block Debug lines of fork validation go to Trace (https://github.com/erigontech/erigon/pull/27109); #27118 skip origin collection in eth_call (rpc only); the rest is CL, rpc, db, snapshots, tracing, deps and docs (#27096, #26996, #27089, #27003, #27153, #27121, #27028, #27141, #27114, #27170, #27112, #26960, #27169, #27171, #27172, #27074, #27117, #27161)"
+    ],
+    "better": [
+      "BAL-on selfdestruct_initcode x1.21 (3), contract_creation x1.14 (6), point_evaluation x1.13 (1), storage_access_warm_benchmark x1.10 (3), bn128_pairings_amortized x1.10 (1), create x1.09 (20), call_opcodes_to_precompile x1.08 (6), codesize x1.08 (1), ether_transfers_to_precompile x1.07 (36), state_root_computation x1.06 (6), ether_transfers x1.05 (60), modexp x1.04 (116): ether_transfers rows likely #26941, modexp likely #27057, state_root_computation maybe #27187, one night, unconfirmed; node bls12_g1_msm x1.28 (4), jumps x1.15 (1, takes back two down nights), iszero x1.14 (1), ether_transfers_to_precompile x1.06 (36), create x1.06 (20), modexp x1.05 (89), ether_transfers x1.04 (60); EVM jumpdests x1.06, jumpi_fallthrough x1.05, arithmetic x1.04"
+    ],
+    "worse": [
+      "BAL-on: no CONFIRMED drop; tstore x0.88, jumpi_fallthrough x0.90, modexp_length_above_upper_bound x0.92, jumpdests x0.93, bitwise x0.93, dupn x0.94, storage_access_warm x0.94, iszero x0.95 are night-to-night variance (re-run x0.94 to x1.07); pc_op, bls12_g1_msm, not_op, shifts, returndatasize_zero, prefetch_cold_storage, ext_account_query_cold x0.95 to x0.96 had no re-run: unconfirmed",
+      "node clz_same x0.77 (1), ripemd160 x0.79 (1), point_evaluation x0.89 (1), pc_op x0.90 (1), unchunkified_bytecode x0.91 (7), callvalue_from_origin x0.91 (2), msize x0.91 (5), jumpis x0.92 (1), blake2f x0.93 (1), block_full_data x0.93 (2), not_op x0.94 (1), ext_account_query_cold x0.94 (2), bls12_pairing x0.95 (5), auth_transaction x0.95 (16): one night, unconfirmed, none down on 12-01 too; EVM msize x0.93 and codecopy x0.96 are layout-sensitive rows, unconfirmed"
+    ]
   }
 ]
