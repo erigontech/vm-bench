@@ -1,0 +1,9 @@
+family,nightly_ratio,rerun_ratio,verdict
+test_tstore,0.878,0.999,NOISE
+test_jumpi_fallthrough,0.904,1.065,NOISE
+test_modexp_length_above_upper_bound,0.916,1.008,NOISE
+test_jumpdests,0.926,1.005,NOISE
+test_bitwise,0.932,0.998,NOISE
+test_dupn,0.940,0.939 0.972,NOISE
+test_storage_access_warm,0.942,1.004,NOISE
+test_iszero,0.949,1.003,NOISE

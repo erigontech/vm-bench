@@ -1,0 +1,5 @@
+27109,2026-12-02T07:55:04Z,execution: per-block Debug lines of fork validation go to Trace,| BAL on  | machine 1 | +1.3%       | +1.9%       | 0.5%  | faster  |
+27049,2026-11-30T13:02:09Z,execution: one Info line per forkchoice update at the tip,"| LOG benchmark, Mgas/s (test_log_benchmark)   | +3.8%, +3.6% | +3.4%, +1.0% |"
+27001,2026-11-28T13:52:29Z,execution/stagedsync: reuse the branch prefetch queue across calculators,"| full BAL-on suite, geomean (two machines)  | +5.4% / +2.9% (noise 0.5%)              |"
+26985,2026-11-28T10:27:11Z,execution/vm: run SWAP1-16 on the interpreter's fast path,"| test_swap, Mgas/s              | +24% (noise ~4%)     |"
+26984,2026-11-28T09:03:36Z,execution/stagedsync: keep exec workers across newPayload calls,"| full BAL-on suite, geomean       | +1.6% (noise 0.5%)        |"
