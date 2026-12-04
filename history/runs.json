@@ -2876,5 +2876,48 @@
       "BAL-on: no CONFIRMED drop; tstore x0.88, jumpi_fallthrough x0.90, modexp_length_above_upper_bound x0.92, jumpdests x0.93, bitwise x0.93, dupn x0.94, storage_access_warm x0.94, iszero x0.95 are night-to-night variance (re-run x0.94 to x1.07); pc_op, bls12_g1_msm, not_op, shifts, returndatasize_zero, prefetch_cold_storage, ext_account_query_cold x0.95 to x0.96 had no re-run: unconfirmed",
       "node clz_same x0.77 (1), ripemd160 x0.79 (1), point_evaluation x0.89 (1), pc_op x0.90 (1), unchunkified_bytecode x0.91 (7), callvalue_from_origin x0.91 (2), msize x0.91 (5), jumpis x0.92 (1), blake2f x0.93 (1), block_full_data x0.93 (2), not_op x0.94 (1), ext_account_query_cold x0.94 (2), bls12_pairing x0.95 (5), auth_transaction x0.95 (16): one night, unconfirmed, none down on 12-01 too; EVM msize x0.93 and codecopy x0.96 are layout-sensitive rows, unconfirmed"
     ]
+  },
+  {
+    "date": "2026-12-03",
+    "old": "56eab52c936ed8193bd5d0890b66fa27386bc1d7",
+    "new": "b94192693cc682917ac686d874f04b49a1dfd5ff",
+    "evm": {
+      "mgas": 1208.7,
+      "ratio": 0.853,
+      "best": "evmone",
+      "valid": 52,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.9"
+    },
+    "node": {
+      "mgas": 12162.1,
+      "ratio": 1.386,
+      "best": "nethermind",
+      "valid": 1069,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.9"
+    },
+    "nodebal": {
+      "mgas": 11768.5,
+      "ratio": 0.908,
+      "best": "nethermind",
+      "valid": 1161,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "glamsterdam-devnet@v8.1.4"
+    },
+    "note": "main 2026-12-03 b94192693c; nightly 12-03 22:17 to 12-04 00:28 UTC; EVM x1.01, node x1.01, BAL-on x1.01; closest EVM peer is now evmone; node peer geth 1.17.10 -> 1.17.11 (its node rows x1.04); failed rows: nethermind crashed in node unchunkified_bytecode, so 4 of its 7 rows are absent for every client",
+    "shipped": [
+      "EVM and block execution: #26986 faster EVM memory copies above 1 MiB on AMD (https://github.com/erigontech/erigon/pull/26986); #27219, #27223, #27224, #27225 split block state from transaction state (https://github.com/erigontech/erigon/pull/27225); #26823 no storage origin for a contract the tx created (https://github.com/erigontech/erigon/pull/26823); #27176, #27177, #27178, #27185 cheaper commitment v3 paths and fewer allocations (https://github.com/erigontech/erigon/pull/27177); #26175 keep account removals in state notifications (https://github.com/erigontech/erigon/pull/26175); the rest is CL, rpc, db, tracing, tests and docs"
+    ],
+    "better": [
+      "returndatacopy x1.20 (48) in node and BAL-on: #26986, the gain is in the 1 MiB rows (up to x3.5); tstore x1.58 node and x1.34 BAL-on (4): maybe #27225, not bisected; BAL-on jumpi_fallthrough x1.22 (1), pc_op x1.17 (1), storage_access_warm_benchmark x1.15 (3), creates_reverting_initcode x1.13 (6), contract_calling_many_addresses x1.11 (8, x1.08 node), dup x1.07 (16, x1.08 node), calldataload x1.07 (8), log x1.03 (60): one night, unconfirmed; node clz_same x1.31, pc_op x1.24, ripemd160 x1.21, not_op x1.19, point_evaluation x1.17 (1 each) take back the 12-02 drops; EVM jumpdests x1.28, comparison x1.10, shifts x1.09, not_op and codecopy x1.08 are layout-sensitive ((*EVM).run moved from offset 0 to 32)"
+    ],
+    "worse": [
+      "BAL-on CONFIRMED: swap x0.87 (re-run x0.91, x0.93), call_frame_context_ops x0.91 (re-run x0.87, x0.91), calldatasize x0.91 (re-run x0.93, x0.92); cause not bisected, (*EVM).run has the same offset in both node builds; night-to-night variance: codesize x0.87 (re-run x0.87, then x1.01), selfdestruct_created x0.89 (re-run x1.00), block_full_data x0.89 (re-run x1.10), contract_creation x0.89 (re-run x0.99), exchange x0.90 (re-run x0.95); skipped by the re-run, unconfirmed: identity_uncachable, clz_diff, p256verify, slotnum, return_revert, auth_transaction, identity, not_op x0.92 to x0.94; mcopy x0.93 (48) had no re-run: unconfirmed",
+      "node, down two nights in a row (vs 12-01): blake2f x0.77 (1), jumpis x0.81 (1), block_full_data x0.84 (2), callvalue_from_origin x0.91 (2), ext_account_query_cold x0.93 (2), not bisected; one night, unconfirmed: call_frame_context_ops x0.89 (4), calldatasize x0.90 (8), mcopy x0.91 (48, small copies, x0.93 BAL-on too, maybe #26986), jumpdests x0.92 (1), bls12_g1_msm x0.92 (4), return_revert x0.95 (10), create x0.96 (20), log x0.97 (60); EVM calldatasize x0.88, returndatasize_zero x0.94 and call_frame_context_ops x0.94 to x0.95 are layout-sensitive, return_revert x0.94 is not: unconfirmed"
+    ]
   }
 ]
