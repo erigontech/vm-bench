@@ -1,0 +1,17 @@
+family,nightly_ratio,rerun_ratio,verdict
+test_identity_uncachable,0.922,,SKIPPED
+test_clz_diff,0.923,,SKIPPED
+test_p256verify,0.923,,SKIPPED
+test_slotnum,0.925,,SKIPPED
+test_return_revert,0.933,,SKIPPED
+test_auth_transaction,0.934,,SKIPPED
+test_identity,0.934,,SKIPPED
+test_not_op,0.935,,SKIPPED
+test_swap,0.872,0.911 0.934,CONFIRMED
+test_codesize,0.874,0.871 1.014,NOISE
+test_selfdestruct_created,0.885,1.002,NOISE
+test_block_full_data,0.889,1.097,NOISE
+test_contract_creation,0.890,0.988,NOISE
+test_exchange,0.902,0.951,NOISE
+test_call_frame_context_ops,0.907,0.867 0.908,CONFIRMED
+test_calldatasize,0.910,0.930 0.921,CONFIRMED
