@@ -11,7 +11,7 @@ Fair, reproducible numbers across EVM clients, published at https://erigontech.g
 ```
 tier          what                                               clients                              script -> snapshot file
 EVM blocks    EEST benchmark blocks through each client's own    erigon, geth, revm, evmone,          run/all.sh -> blocktest.csv
-              blockchain-test tool, minus a no-block twin        nethermind, gevm
+              blockchain-test tool, minus a no-block twin        nethermind, revm2, gevm
 EVM sub-test  one 150M block per EEST sub-test, erigon builds    erigon builds, nethermind            run/subtests.sh + run/subtests-publish.py
               against each other (one exec worker)                                                     -> subtests.csv, subtest-arms.csv
 node          benchmarkoor newPayload Mgas/s, EEST genesis per   erigon, reth, nethermind, geth       run/node.sh -> node.csv, pass.csv

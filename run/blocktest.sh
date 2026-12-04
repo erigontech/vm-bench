@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Blockchain-test fixtures through each client's own test runner, wall time minus the no-block twin.
-# usage: run/blocktest.sh <client>   client = erigon | erigon-notrie | geth | revme | nethermind | evmone | gevm  (FILTER=<file glob>)
+# usage: run/blocktest.sh <client>   client = erigon | erigon-notrie | geth | revme | revm2 | nethermind | evmone | gevm  (FILTER=<file glob>)
 # One block per process (see eest-select.py), no CPU pinning: a client may use its background threads as in production.
 # prints file,client,gas,ms,twin_ms  (ms = best of REPEAT runs of the whole file)
 # nethermind: file and twin each run second in one nethtest process, after a pass of the file, so dotnet start-up and JIT warm-up cancel.
@@ -16,6 +16,7 @@ case $client in
 	erigon-notrie) cmd=(env ERIGON_DISCARD_COMMITMENT=true NO_BACKGROUND_E3_BUILD=true EXEC3_WORKERS=1 "${ERIGON_EVM:-$HOME/bin/erigon-evm}" blocktest) ;;
 	geth)       cmd=(evm blocktest) ;;
 	revme)      cmd=(revme blockchaintest) ;;
+	revm2)       cmd=(evm2 replay) ;;  # interpreter; a skipped test is a failure, or it would time as fast
 	nethermind) cmd=("${NETHTEST:-$HOME/nethtest/nethtest}" -b --parallelExecution false -x -j -n) ;;  # sequential EVM, like the others; file names on stdin
 	evmone)     cmd=("${EVMONE:-$HOME/evmone/bin/evmone}" test) ;;
 	# gevm checks postState account by account and computes no state root: its fixtures carry geth's post-state dump (gevm-fixtures.py)
@@ -28,6 +29,7 @@ exec 3>&2
 run() { case $client in
 	nethermind) printf '%s\n' "$@" "" | "${cmd[@]}" | { ! grep -q '"pass": false'; } ;;
 	erigon*) local o rc; o=$("${cmd[@]}" "$1"); rc=$?; grep -a FAIL <<< "$o" | cut -c1-300 >&3; return $rc ;;
+	revm2) "${cmd[@]}" "$1" | grep ' 0 skipped' >/dev/null ;;
 	*) "${cmd[@]}" "$1" >/dev/null ;;
 esac; }
 best() { local b=; for _ in $(seq "${REPEAT:-3}"); do s=$(now); run "$@" 2>/dev/null || return 1; e=$(now); [ -z "$b" ] || [ $((e - s)) -lt "$b" ] && b=$((e - s)); done; echo "$b"; }

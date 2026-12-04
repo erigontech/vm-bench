@@ -140,7 +140,7 @@ tr.more button{font:inherit;font-size:14px;background:none;border:1px solid var(
 <body>
 <nav id="toc" aria-label="Sections"></nav>
 <h1>vm-bench <a href="https://github.com/erigontech/vm-bench" style="font-size:15px;font-weight:500;color:var(--ink-2);margin-left:10px;vertical-align:middle">github.com/erigontech/vm-bench</a></h1>
-<p class="lede">Where <span class="tag">erigon</span> is slower than reth, Nethermind, geth, evmone and revm, and whether the dbg build (main + open PRs) regressed. Measured every night: the Progress trend shows main, the tables show the latest dbg build unless a section says main. In the BAL-on tier erigon runs commitment v3 since 2026-11-22 (Erigon's default since 2026-11-30, so the harness sets no flag from 2026-12-02); the night of 2026-11-21 is the last v2 night, the before of that switch. The BAL-off tier switched to commitment v3 on 2026-11-28 (a harness change, not a regression); the night of 2026-11-27 is its last v2 night.</p>
+<p class="lede">Where <span class="tag">erigon</span> is slower than reth, Nethermind, geth, evmone, revm and revm2, and whether the dbg build (main + open PRs) regressed. Measured every night: the Progress trend shows main, the tables show the latest dbg build unless a section says main. In the BAL-on tier erigon runs commitment v3 since 2026-11-22 (Erigon's default since 2026-11-30, so the harness sets no flag from 2026-12-02); the night of 2026-11-21 is the last v2 night, the before of that switch. The BAL-off tier switched to commitment v3 on 2026-11-28 (a harness change, not a regression); the night of 2026-11-27 is its last v2 night.</p>
 <div id="goal"></div>
 <div id="tiers"></div>
 <div id="worst"></div>
@@ -178,6 +178,13 @@ tr.more button{font:inherit;font-size:14px;background:none;border:1px solid var(
 <div class="wrap" id="sc-st" hidden></div>
 <h3 id="sc-bt-files" hidden>all clients per scenario file</h3>
 <div class="wrap" id="sc-bt" hidden></div>
+
+<h2 id="ct-title" data-fair="evm" hidden>Contracts</h2>
+<div class="note" id="ct-bt-note" hidden></div>
+<section class="race" id="ct-bt-race" hidden></section>
+<div class="wrap" id="ct-bt-gevm" hidden></div>
+<h3 id="ct-bt-files" hidden>all clients per contract</h3>
+<div class="wrap" id="ct-bt" hidden></div>
 
 <h2 id="in-title" data-fair="evm" hidden>EEST benchmark instruction</h2>
 <div class="note" id="in-bt-note" hidden></div>
@@ -374,17 +381,17 @@ function btSection(px, groups, what) {
   // trie-no clients keep state in memory and compute no state root, so they are not peers of a node
   const noTrie = c => c === "revme" || c === "gevm" || c === "erigon-notrie";
   const btClients = [...new Set(files.flatMap(f => Object.keys(btRun.bt[f])))].sort((a, b) => (a !== "erigon") - (b !== "erigon") || noTrie(a) - noTrie(b) || a.localeCompare(b));
-  const btTool = { geth: "evm blocktest", erigon: "evm blocktest", "erigon-notrie": "evm blocktest, ERIGON_DISCARD_COMMITMENT=true", revme: "revme blockchaintest", nethermind: "nethtest -b", evmone: "evmone test", gevm: "RunBlockchainTestFile" };
-  const title = px === "sc-" ? "EEST benchmark scenario" : "EEST benchmark instruction";
+  const btTool = { geth: "evm blocktest", erigon: "evm blocktest", "erigon-notrie": "evm blocktest, ERIGON_DISCARD_COMMITMENT=true", revme: "revme blockchaintest", revm2: "evm2 replay", nethermind: "nethtest -b", evmone: "evmone test", gevm: "RunBlockchainTestFile" };
+  const title = { "sc-": "EEST benchmark scenario", "ct-": "Contract" }[px] || "EEST benchmark instruction";
   const run64 = btRun.versions["erigon-evm-run64"];
   document.getElementById(px + "bt-note").innerHTML = buildTag(btRun.versions["erigon-evm"] || btRun.versions.erigon, btRun.date, title + " blocks") +
     `<p>erigon (*EVM).run at offset ${run64 ?? "?"} mod 64. Files tagged <span class="tag">layout</span> move 5–29% when it moves between 0 and 32: code layout, not a code change.</p>` +
-    `<p>Grey cells are setup-dominated or too short for a wall clock and stay out of the hero.</p>` + (px !== "sc-" ? `<p>Method, clients and versions as in <a href="#eest-benchmark-scenario">EEST benchmark scenario</a>.</p>` : fold(clientNote(
+    `<p>Grey cells are setup-dominated or too short for a wall clock and stay out of the hero.</p>` + (px !== "sc-" ? `<p>Method, clients and versions as in <a href="#eest-benchmark-scenario">EEST benchmark scenario</a>.</p>` + (px === "ct-" ? `<p>snailtracer, burntpix, uniswap_v3_pool and fibonacci from <a href="https://github.com/evmts/guillotine/tree/10d0e3d5c11f76ae935b4d0bdbecbc9801aa9250/bench/compare/workloads">evmts/guillotine</a> (MIT), since 2026-12-04, called in a loop by a driver contract that stores the hash of the output. Their own geometric mean: they are in no other mean or trend.</p>` : "") : fold(clientNote(
     `Eight copies of one 150M-gas block per file, run one after another through each client's own blockchain-test tool, one block per process. ` +
     `Ggas/s = gas / (wall time of the file − wall time of the same file with no blocks), best of 3. ` +
-    `trie-yes clients (erigon, geth, nethermind, evmone) compute the state root; trie-no clients (erigon-notrie, revme, gevm) compute no state root and check the post-state account by account. Compare erigon with trie-yes; read trie-no as an upper bound. erigon-notrie is the same erigon binary in exec-only mode, so e/erigon-notrie is the share of commitment, and the trie-no ratios compare execution alone.`,
+    `trie-yes clients (erigon, geth, nethermind, evmone, revm2) compute the state root; trie-no clients (erigon-notrie, revme, gevm) compute no state root and check the post-state account by account. Compare erigon with trie-yes; read trie-no as an upper bound. erigon-notrie is the same erigon binary in exec-only mode, so e/erigon-notrie is the share of commitment, and the trie-no ratios compare execution alone.`,
     btClients.map(c => [c, btRun.versions[c.split("-")[0] + "-evm"] || btRun.versions[c], btTool[c]]),
-    [`Erigon, geth and nethermind recover tx senders (ecrecover); evmone, revme and gevm take senders from the fixture. gevm and erigon-notrie check the post-state against geth's dump of the same block.`,
+    [`Erigon, geth, nethermind and revm2 recover tx senders (ecrecover); evmone, revme and gevm take senders from the fixture. gevm and erigon-notrie check the post-state against geth's dump of the same block. revm2 rebuilds the whole state root after every block, up to two thirds of its time on state-heavy files (storage_access_cold, ext_account_query_cold).`,
      `Grey = the no-block twin is more than 30% of the run, the net time is under 100 ms, or the file has a setup block before the benchmark block (the twin drops it, so the time measures the setup): setup-dominated or too short for a wall clock.`,
      `This tier compares interpreters: every client executes the block on one thread, so erigon runs with one exec worker. With its default workers erigon runs the txs of one sender in parallel, about x2 on these blocks. The node tier runs each client's default node.`,
      `nethtest's dotnet start-up is ~3 s, so nethermind runs the file and the twin second in one process after a pass of the file: start-up and JIT warm-up cancel, nethermind is measured warm, and only the 100 ms floor greys its cells.`,
@@ -393,7 +400,7 @@ function btSection(px, groups, what) {
      `Fixtures: <a href="https://github.com/ethereum/execution-specs/releases/tag/tests-benchmark%40v0.0.9">EEST tests-benchmark@v0.0.9</a>, 150M variant.`], "tool")));
   const btGgas = (f, c) => { const x = btRun.bt[f]?.[c]; return x && x.ms > x.twin ? x.gas / (x.ms - x.twin) / 1e6 : NaN; };
   // a file whose gas exceeds eight 150M blocks carries a setup block; its no-block twin drops it, so the time measures the setup
-  const btGrey = (f, c) => { const x = btRun.bt[f]?.[c]; return x && ((c !== "nethermind" && x.twin / x.ms > 0.3) || x.ms - x.twin < 100 || x.gas > 1.25e9); };
+  const btGrey = (f, c) => { const x = btRun.bt[f]?.[c]; return x && ((c !== "nethermind" && x.twin / x.ms > 0.3) || x.ms - x.twin < 100 || (x.gas > 1.25e9 && !f.startsWith("contract/"))); };
   const btBase = btClients.find(c => c.startsWith("erigon") && !noTrie(c));
   const heroFiles = files.filter(f => !f.startsWith("precompile/"));
   const means = btClients.map(c => ({ c, valid: heroFiles.filter(f => btRun.bt[f]?.[c] && !btGrey(f, c)).length, v: geomean(heroFiles.map(f => btGrey(f, c) ? NaN : btGgas(f, c))) })).filter(r => !isNaN(r.v) && r.valid * 2 >= heroFiles.length);
@@ -416,7 +423,7 @@ function btSection(px, groups, what) {
       btClients.map(c => `<td class="${btGrey(f, c) ? "gas" : ""}" title="${btRun.bt[f]?.[c] ? btRun.bt[f][c].ms + " ms, twin " + btRun.bt[f][c].twin + " ms" : ""}">${fmt(btGgas(f, c), 2)}</td>`).join("") +
       bo.map(c => btGrey(f, c) || btGrey(f, btBase) ? `<td class="ratio"><span class="n even">–</span></td>` : ratioCell(btGgas(f, btBase) / btGgas(f, c))).join("") + "</tr>")])) + "</tbody></table>";
 }
-if (btRun) { btSection("sc-", ["scenario"], "scenario"); btSection("in-", ["instruction", "precompile"], "instruction"); }
+if (btRun) { btSection("sc-", ["scenario"], "scenario"); btSection("in-", ["instruction", "precompile"], "instruction"); if (Object.keys(btRun.bt).some(f => f.startsWith("contract/"))) btSection("ct-", ["contract"], "contract"); }
 
 // Per sub-test: every 150M sub-test of each EEST file, one block per process, for each erigon build and two reference clients.
 const stRun = [...data.runs].reverse().find(r => Object.keys(r.st || {}).length);

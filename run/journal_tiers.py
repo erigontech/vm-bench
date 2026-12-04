@@ -55,7 +55,7 @@ def evm(dirs):
     bt = {}
     for file, c, gas, ms, twin in csv.reader(open(f)):
         bt.setdefault(file, {})[c] = (int(gas), int(ms), int(twin))
-    files = [x for x in bt if not x.startswith("precompile/")]
+    files = [x for x in bt if not x.startswith(("precompile/", "contract/"))]
     ok = lambda x, c: c in bt[x] and (lambda g, ms, tw: not ((c != "nethermind" and tw / ms > 0.3) or ms - tw < 100 or g > 1.25e9))(*bt[x][c])
     mg = lambda x, c: bt[x][c][0] / (bt[x][c][1] - bt[x][c][2]) / 1e3
     mine = [x for x in files if ok(x, "erigon")]

@@ -8,7 +8,7 @@ Cross-client EVM and node benchmarks for erigon: where erigon is slower than oth
 ```
 tier                what is timed                                         clients                          how to run
 EVM blocks          EEST tests-benchmark@v0.0.9 150M blocks through each  erigon geth nethermind evmone    run/all.sh (nightly, run/nightly.sh)
-                    client's blockchain-test tool, minus a no-block twin  revm gevm
+                    client's blockchain-test tool, minus a no-block twin  revm revm2 gevm
 EVM per sub-test    one 150M block per EEST sub-test, erigon builds       erigon builds, nethermind        run/subtests.sh, see "Per sub-test"
                     against each other
 Node                benchmarkoor engine_newPayload Mgas/s, small state    erigon reth nethermind geth      run/node.sh, see "Node tier"
@@ -68,6 +68,7 @@ so nobody has to accept a benchmark patch and any team can rerun it from the pub
 ```
 geth, erigon   evm blocktest <file>
 revm           revme blockchaintest <file>
+revm2           evm2 replay <file>   (cargo +1.100.0 install --locked --git https://github.com/alloy-rs/evm2 --rev 96c645114740f0fbad1820ec9e19371f399a61b2 evm2-cli)
 nethermind     printf '%s\n' <file> <file> '' | nethtest -b --parallelExecution false -x -j -n
 evmone         evmone test <file>
 ```
@@ -99,6 +100,12 @@ precompiles; it is shown but kept out of the hero.
 exists. The other two tiers on the page are honest about what they measure: the node tier is benchmarkoor
 newPayload Mgas/s (erigon, reth, geth, nethermind, no evmone), the RPC tier is eth_call rps on one mainnet node,
 erigon and reth only, as a regression tracker.
+
+`contract/` holds snailtracer, burntpix, uniswap_v3_pool and fibonacci, the same test format and runners: cmd/contracts/guillotine/ (from
+[evmts/guillotine](https://github.com/evmts/guillotine) `10d0e3d5c11f76ae935b4d0bdbecbc9801aa9250` `bench/compare/workloads/`, MIT, notice in
+`cmd/contracts/guillotine/LICENSE`) with the code, prestate, calldata and tx gas limit of the source. A driver contract calls the contract in a loop, fails the
+block when a call fails and stores the hash of the output, so every client must return the same output with the same gas. They have their own mean.
+Rebuild: `cd cmd/contracts && go run . guillotine ../../blocktests`, then `run/gevm-fixtures.py`.
 
 ## Per sub-test
 
