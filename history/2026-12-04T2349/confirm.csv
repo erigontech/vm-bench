@@ -1,0 +1,18 @@
+family,nightly_ratio,rerun_ratio,verdict
+test_dup,0.918,,SKIPPED
+test_calldatacopy_from_call,0.925,,SKIPPED
+test_returndatasize_zero,0.930,,SKIPPED
+test_selfdestruct_initcode,0.932,,SKIPPED
+test_identity_fixed_size,0.940,,SKIPPED
+test_contract_calling_many_addresses,0.941,,SKIPPED
+test_shifts_beyond_word_size,0.947,,SKIPPED
+test_alt_bn128_benchmark,0.950,,SKIPPED
+test_blake2f,0.950,,SKIPPED
+test_jumpi_fallthrough,0.772,0.915 0.917,CONFIRMED
+test_jumpdests,0.794,0.781 0.694,CONFIRMED
+test_jumps,0.845,0.825 0.910,CONFIRMED
+test_pc_op,0.866,0.943 0.935,CONFIRMED
+test_gas_op,0.894,1.014,NOISE
+test_bls12_g2_msm,0.898,0.940 0.979,NOISE
+test_extcodecopy_warm,0.907,0.966,NOISE
+test_selfdestruct_existing,0.913,1.071,NOISE
