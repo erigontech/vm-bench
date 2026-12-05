@@ -1,6 +1,7 @@
-// Writes the guillotine/*.json contracts as blockchain tests for the EVM blocks tier: blocktests/eest/contract/<name>.json and
-// its no-block twin. A driver contract calls the workload's contract with its calldata in a loop, reverts when a call fails and stores
-// keccak256(output), so a client that returns another output or uses other gas fails the block. usage: go run . <workloads dir> <blocktests dir>
+// Writes the needlefish/*.json state tests as blockchain tests for the EVM blocks tier: blocktests/eest/contract/<name>.json and its
+// no-block twin. The workload's caller gets a driver contract that calls the workload's contract with its calldata in a loop, reverts when a
+// call fails and stores keccak256(output), so a client that returns another output or uses other gas fails the block. Calls from other
+// contracts to the driver stop at once, as at an account without code. usage: go run . <workloads dir> <blocktests dir>
 package main
 
 import (
@@ -13,6 +14,7 @@ import (
 
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/ethereum/go-ethereum/common/hexutil"
+	"github.com/ethereum/go-ethereum/common/math"
 	"github.com/ethereum/go-ethereum/consensus/beacon"
 	"github.com/ethereum/go-ethereum/consensus/ethash"
 	"github.com/ethereum/go-ethereum/core"
@@ -22,26 +24,20 @@ import (
 	"github.com/ethereum/go-ethereum/rlp"
 )
 
-type workload struct {
-	Name, Hardfork string
-	Block          struct{ Timestamp hexutil.Uint64 }
-	Accounts       []struct {
-		Address common.Address
-		Balance *hexutil.Big
-		Nonce   json.Number
+type stateTest struct {
+	Env struct{ CurrentTimestamp math.HexOrDecimal64 }
+	Pre map[common.Address]struct {
+		Balance *math.HexOrDecimal256
+		Nonce   math.HexOrDecimal64
 		Code    hexutil.Bytes
-		Storage [][2]common.Hash
+		Storage map[string]string // odd-length hex, which the genesis parser rejects
 	}
-	Tx struct {
-		To       common.Address
-		Input    hexutil.Bytes
-		GasLimit hexutil.Uint64 `json:"gas_limit"`
+	Transaction struct {
+		Data       []hexutil.Bytes
+		To, Sender common.Address
 	}
+	Post map[string]json.RawMessage
 }
-
-// calls per tx, txs per block and copies of the block per file, so that a file outlasts every client's start-up. Every copy starts from the
-// workload's own prestate; snailtracer grows its storage, so it runs one call per block.
-var shape = map[string][3]int{"snailtracer": {1, 1, 24}, "burntpix": {1, 1, 16}, "uniswap_v3_pool": {1000, 9, 8}, "fibonacci": {250, 9, 8}}
 
 func check(err error) {
 	if err != nil {
@@ -50,7 +46,8 @@ func check(err error) {
 }
 
 func driver(to common.Address, n int) []byte {
-	b := []byte{0x36, 0x5f, 0x5f, 0x37, 0x63, byte(n >> 24), byte(n >> 16), byte(n >> 8), byte(n)} // calldatacopy(0,0,size); push n
+	b := []byte{0x32, 0x33, 0x14, 0x60, 7, 0x57, 0x00, 0x5b}                                   // if origin != caller: stop
+	b = append(b, 0x36, 0x5f, 0x5f, 0x37, 0x63, byte(n>>24), byte(n>>16), byte(n>>8), byte(n)) // calldatacopy(0,0,size); push n
 	loop := byte(len(b))
 	b = append(b, 0x5b, 0x5f, 0x5f, 0x36, 0x5f, 0x5f, 0x73)
 	b = append(b, to[:]...)
@@ -64,16 +61,21 @@ func driver(to common.Address, n int) []byte {
 
 func main() {
 	key, _ := crypto.HexToECDSA("45a915e4d060149eb4365960e6a7a45f334393093061116b197e3240065ff2d8") // the EEST test account
-	sender, drv := crypto.PubkeyToAddress(key.PublicKey), common.HexToAddress("0xd1e0000000000000000000000000000000000001")
+	sender := crypto.PubkeyToAddress(key.PublicKey)
 	files, _ := filepath.Glob(filepath.Join(os.Args[1], "*.json"))
 	for _, f := range files {
 		raw, err := os.ReadFile(f)
 		check(err)
-		var w workload
-		check(json.Unmarshal(raw, &w))
-		sh, ok := shape[w.Name]
-		if !ok {
-			panic("no shape for " + w.Name)
+		var tests map[string]stateTest
+		check(json.Unmarshal(raw, &tests))
+		if len(tests) != 1 {
+			panic(f + ": not one test")
+		}
+		var st stateTest
+		for _, st = range tests {
+		}
+		name, network := strings.TrimSuffix(filepath.Base(f), ".json"), ""
+		for network = range st.Post {
 		}
 		zero := uint64(0)
 		cfg := *params.AllEthashProtocolChanges
@@ -81,53 +83,84 @@ func main() {
 		cfg.ShanghaiTime, cfg.CancunTime, cfg.BlobScheduleConfig = &zero, &zero, params.DefaultBlobSchedule
 		cfg.PragueTime, cfg.OsakaTime = nil, nil
 		alloc := types.GenesisAlloc{params.BeaconRootsAddress: {Nonce: 1, Code: params.BeaconRootsCode, Balance: big.NewInt(0)}}
-		if w.Hardfork == "OSAKA" {
-			cfg.PragueTime, cfg.OsakaTime = &zero, &zero
+		txGas := uint64(1 << 30)
+		if network == "Osaka" {
+			cfg.PragueTime, cfg.OsakaTime, txGas = &zero, &zero, params.MaxTxGas
 			for a, c := range map[common.Address][]byte{params.HistoryStorageAddress: params.HistoryStorageCode, params.WithdrawalQueueAddress: params.WithdrawalQueueCode, params.ConsolidationQueueAddress: params.ConsolidationQueueCode} {
 				alloc[a] = types.Account{Nonce: 1, Code: c, Balance: big.NewInt(0)}
 			}
-		} else if w.Hardfork != "CANCUN" {
-			panic("fork " + w.Hardfork)
+		} else if network != "Cancun" {
+			panic(name + ": fork " + network)
 		}
-		for _, a := range w.Accounts {
-			n, _ := a.Nonce.Int64()
-			if a.Balance.ToInt().Sign() == 0 && n == 0 && len(a.Code) == 0 {
-				continue
+		for a, acc := range st.Pre {
+			c := types.Account{Nonce: uint64(acc.Nonce), Balance: (*big.Int)(acc.Balance), Code: acc.Code, Storage: map[common.Hash]common.Hash{}}
+			for k, v := range acc.Storage {
+				c.Storage[common.HexToHash(k)] = common.HexToHash(v)
 			}
-			acc := types.Account{Nonce: uint64(n), Balance: a.Balance.ToInt(), Code: a.Code, Storage: map[common.Hash]common.Hash{}}
-			for _, s := range a.Storage {
-				acc.Storage[s[0]] = s[1]
+			if c.Balance.Sign() != 0 || c.Nonce != 0 || len(c.Code) != 0 {
+				alloc[a] = c
 			}
-			alloc[a.Address] = acc
 		}
 		alloc[sender] = types.Account{Balance: new(big.Int).Lsh(big.NewInt(1), 100)}
-		alloc[drv] = types.Account{Nonce: 1, Balance: big.NewInt(0), Code: driver(w.Tx.To, sh[0])}
 		ts := uint64(0)
-		if uint64(w.Block.Timestamp) > 10 {
-			ts = uint64(w.Block.Timestamp) - 10
+		if uint64(st.Env.CurrentTimestamp) > 10 {
+			ts = uint64(st.Env.CurrentTimestamp) - 10
 		}
-		g := &core.Genesis{Config: &cfg, Alloc: alloc, GasLimit: 1e12, BaseFee: big.NewInt(7), Difficulty: big.NewInt(0), Timestamp: ts}
-		_, blocks, receipts := core.GenerateChainWithGenesis(g, beacon.New(ethash.NewFaker()), 1, func(_ int, b *core.BlockGen) {
-			b.SetPoS()
-			for i := range sh[1] {
-				tx, err := types.SignNewTx(key, types.LatestSigner(&cfg), &types.LegacyTx{Nonce: uint64(i), GasPrice: big.NewInt(10), Gas: uint64(w.Tx.GasLimit), To: &drv, Data: w.Tx.Input})
-				check(err)
-				b.AddTx(tx)
+		build := func(calls, txs int) (*core.Genesis, *types.Block, types.Receipts, bool) {
+			drv := alloc[st.Transaction.Sender]
+			drv.Code, drv.Storage = driver(st.Transaction.To, calls), nil
+			if drv.Balance == nil {
+				drv.Balance = big.NewInt(0)
 			}
-		})
-		for i, r := range receipts[0] {
-			if r.Status != 1 {
-				panic(fmt.Sprintf("%s tx %d failed, gas %d", w.Name, i, r.GasUsed))
+			alloc[st.Transaction.Sender] = drv
+			g := &core.Genesis{Config: &cfg, Alloc: alloc, GasLimit: 1e12, BaseFee: big.NewInt(7), Difficulty: big.NewInt(0), Timestamp: ts}
+			_, blocks, receipts := core.GenerateChainWithGenesis(g, beacon.New(ethash.NewFaker()), 1, func(_ int, b *core.BlockGen) {
+				b.SetPoS()
+				for i := range txs {
+					tx, err := types.SignNewTx(key, types.LatestSigner(&cfg), &types.LegacyTx{Nonce: uint64(i), GasPrice: big.NewInt(10), Gas: txGas, To: &st.Transaction.Sender, Data: st.Transaction.Data[0]})
+					check(err)
+					b.AddTx(tx)
+				}
+			})
+			for _, r := range receipts[0] {
+				if r.Status != 1 {
+					return nil, nil, nil, false
+				}
+			}
+			return g, blocks[0], receipts[0], true
+		}
+		// about 12M gas per tx (Osaka caps a tx at 16.7M) and 100M per block; one block per file copy, every copy starts from the prestate
+		// a workload that moves its own state (a swap, a transfer) fails after enough calls: halve the calls, then drop txs, until it passes
+		_, _, r1, ok1 := build(1, 1)
+		_, _, r2, ok2 := build(2, 1)
+		if !ok1 {
+			panic(name + ": the first call failed")
+		}
+		one := int(r1[0].GasUsed)
+		if ok2 {
+			one = max(int(r2[0].GasUsed-r1[0].GasUsed), 1)
+		}
+		calls := max(12_000_000/one, 1)
+		txs := min(max(100_000_000/(calls*one), 1), 9)
+		g, blk, receipts, ok := build(calls, txs)
+		for ; !ok; g, blk, receipts, ok = build(calls, txs) {
+			if calls > 1 {
+				calls /= 2
+			} else {
+				txs--
 			}
 		}
-		blk, gen := blocks[0], g.ToBlock()
-		t := fixture(w, gen, blk, alloc, sender)
-		name := "contract/" + w.Name + ".json"
-		write(filepath.Join(os.Args[2], "eest", name), t, sh[2])
+		copies := 8
+		if txs == 1 {
+			copies = 16
+		}
+		gen := g.ToBlock()
+		t := fixture(network, gen, blk, alloc, sender)
+		write(filepath.Join(os.Args[2], "eest", "contract", name+".json"), t, copies)
 		t["blocks"], t["lastblockhash"], t["postState"] = []any{}, gen.Hash(), t["pre"]
 		delete(t, "postStateHash")
-		write(filepath.Join(os.Args[2], "eest-twin", name), t, sh[2])
-		fmt.Printf("%s: %d tx x %d calls, block gas %d (tx %d)\n", w.Name, sh[1], sh[0], blk.GasUsed(), receipts[0][0].GasUsed)
+		write(filepath.Join(os.Args[2], "eest-twin", "contract", name+".json"), t, copies)
+		fmt.Printf("%s: %d tx x %d calls, block gas %d (tx %d), %d copies\n", name, txs, calls, blk.GasUsed(), receipts[0].GasUsed, copies)
 	}
 }
 
@@ -162,7 +195,7 @@ func header(h *types.Header) map[string]any {
 	return m
 }
 
-func fixture(w workload, gen, blk *types.Block, alloc types.GenesisAlloc, sender common.Address) map[string]any {
+func fixture(network string, gen, blk *types.Block, alloc types.GenesisAlloc, sender common.Address) map[string]any {
 	enc := func(v any) hexutil.Bytes { b, err := rlp.EncodeToBytes(v); check(err); return b }
 	pre := map[string]any{}
 	for a, c := range alloc {
@@ -180,7 +213,6 @@ func fixture(w workload, gen, blk *types.Block, alloc types.GenesisAlloc, sender
 		txs = append(txs, map[string]any{"type": "0x00", "chainId": "0x01", "nonce": hu(tx.Nonce()), "gasPrice": hx(tx.GasPrice()), "gasLimit": hu(tx.Gas()), "to": strings.ToLower(tx.To().Hex()),
 			"value": "0x00", "data": hexutil.Bytes(tx.Data()), "v": hx(v), "r": hx(r), "s": hx(s), "sender": strings.ToLower(sender.Hex())})
 	}
-	network := map[string]string{"CANCUN": "Cancun", "OSAKA": "Osaka"}[w.Hardfork]
 	sched := map[string]any{"Cancun": map[string]string{"target": "0x03", "max": "0x06", "baseFeeUpdateFraction": "0x32f0ed"}}
 	if network == "Osaka" {
 		for _, f := range []string{"Prague", "Osaka"} {

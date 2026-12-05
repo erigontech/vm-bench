@@ -101,11 +101,15 @@ exists. The other two tiers on the page are honest about what they measure: the 
 newPayload Mgas/s (erigon, reth, geth, nethermind, no evmone), the RPC tier is eth_call rps on one mainnet node,
 erigon and reth only, as a regression tracker.
 
-`contract/` holds snailtracer, burntpix, uniswap_v3_pool and fibonacci, the same test format and runners: cmd/contracts/guillotine/ (from
-[evmts/guillotine](https://github.com/evmts/guillotine) `10d0e3d5c11f76ae935b4d0bdbecbc9801aa9250` `bench/compare/workloads/`, MIT, notice in
-`cmd/contracts/guillotine/LICENSE`) with the code, prestate, calldata and tx gas limit of the source. A driver contract calls the contract in a loop, fails the
-block when a call fails and stores the hash of the output, so every client must return the same output with the same gas. They have their own mean.
-Rebuild: `cd cmd/contracts && go run . guillotine ../../blocktests`, then `run/gevm-fixtures.py`.
+`contract/` holds the 16 contract workloads of [refcell/needlefish](https://github.com/refcell/needlefish)'s cross-EVM suite (docs/BENCHMARKS.md;
+its 5 precompile workloads are covered by the EEST precompile files, its 4 loop workloads are not published), the same test format and runners:
+cmd/contracts/needlefish/ holds the state tests needlefish runs, [alloy-rs/evm2](https://github.com/alloy-rs/evm2) `data/` at
+`37fb326b91a76dd07308c703b3f3c85152a6230b` (needlefish's pinned commit; fibonacci is `fibonacci-calldata.json`, curve_stableswap is
+`curve-stableswap-2pool.json`), MIT, notice in `cmd/contracts/needlefish/LICENSE`. The workload's caller gets a driver contract that calls the
+contract with the workload's calldata in a loop, fails the block when a call fails and stores the hash of the output, so every client must return
+the same output with the same gas; calls from other contracts to the driver stop at once, as at an account without code. About 12M gas per tx and
+100M per block; a workload that moves its own state (weth, curve_stableswap) gets fewer calls, as many as pass. They have their own mean.
+Rebuild: `cd cmd/contracts && go run . needlefish ../../blocktests`, then `run/gevm-fixtures.py`.
 
 ## Per sub-test
 
