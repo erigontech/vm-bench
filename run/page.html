@@ -429,7 +429,7 @@ if (btRun) { btSection("sc-", ["scenario"], "scenario"); btSection("in-", ["inst
 const stRun = [...data.runs].reverse().find(r => Object.keys(r.st || {}).length);
 function stSection(px, groups) {
   for (const id of ["title", "st-sum", "st-title", "st-note", "st"]) document.getElementById(px + id).hidden = false;
-  const arms = stRun.stArms.map(r => r[0]).filter(a => !/^pr\d+$/.test(a)), label = Object.fromEntries(stRun.stArms), er = arms.filter(a => !["geth", "revme", "nethermind"].includes(a)), peers = arms.filter(a => a === "nethermind");
+  const arms = stRun.stArms.map(r => r[0]).filter(a => !/^(pr\d+|dbg)$/.test(a)), label = Object.fromEntries(stRun.stArms), er = arms.filter(a => !["geth", "revme", "nethermind"].includes(a)), peers = arms.filter(a => a === "nethermind");
   const base = er[0], rest = er.slice(1), top = er[er.length - 1], nm = name;
   const g = (x) => x && x.ms - x.twin >= 20 ? x.gas / (x.ms - x.twin) / 1e6 : NaN;
   const catRank = f => ["scenario", "instruction", "precompile"].indexOf(f.split("/")[0]);
@@ -446,13 +446,13 @@ function stSection(px, groups) {
   const pct = Math.round(100 * (1 - REG)), peerNames = peers.map(nm).join(" and ");
   shown.push([(px === "sc-" ? "EEST benchmark scenario" : "EEST benchmark instruction") + " sub-tests", er.map(a => (label[a] || a).replace(/ \(.*$/, "")).join(" vs "), stRun.date]);
   document.getElementById(px + "st-sum").innerHTML = `<div class="build">erigon builds: ${er.map(a => a === top && a !== base ? `<b>${lb(a)}</b>` : lb(a)).join(" vs ")}, measured ${stRun.date.slice(0, 10)}${staleBadge(stRun.date)}</div>` +
-    `<p><b>${reg.length ? `${reg.length} sub-test${reg.length === 1 ? " is" : "s are"}` : "No sub-test is"}</b> more than ${pct}% slower on ${rest.map(lb).join(", ")} than on ${lb(base)}.</p>` +
+    (rest.length ? `<p><b>${reg.length ? `${reg.length} sub-test${reg.length === 1 ? " is" : "s are"}` : "No sub-test is"}</b> more than ${pct}% slower on ${rest.map(lb).join(", ")} than on ${lb(base)}.</p>` : "") +
     (all ? worst("", all) + groups.map(c => [c, worstOf(c + "/")]).filter(([, r]) => r && r !== all).map(([c, r]) => worst(` in ${c}`, r)).join("") : "") +
     (peers.length ? `<h3>${bad.length} sub-tests where ${lb(top)} is under ×${BAD} of ${peerNames}</h3>${list(bad, r => r.vsBest)}` : "");
   document.getElementById(px + "st-note").innerHTML = `<p>${arms.filter(a => label[a]?.includes(" (")).map(a => `${lb(a)}: ${esc(label[a].replace(/^.*? \((.*)\)$/, "$1"))}. `).join("")}` +
     `One 150M block per process, Ggas/s = gas / (wall time − the same file with no blocks), best of 3, one exec worker, builds interleaved per sub-test. ` +
-    `Red rows: a newer build is more than ${pct}% slower than ${lb(base)}${peers.length ? `, or ${lb(top)} is under ×${BAD} of ${peerNames}` : ""}. Grey = under 20 ms net, too short for a wall clock.</p>`;
-  const cols = [...arms.map(a => `<th>${esc(nm(a))}</th>`), ...rest.map(a => `<th>${esc(nm(a))}/${esc(nm(base))}</th>`), ...peers.length ? [`<th>${esc(nm(top))}/${peers.map(nm).join("+")}</th>`] : []].join("");
+    `Red rows: ${[...rest.length ? [`a newer build is more than ${pct}% slower than ${lb(base)}`] : [], ...peers.length ? [`${lb(top)} is under ×${BAD} of ${peerNames}`] : []].join(", or ")}. Grey = under 20 ms net, too short for a wall clock.</p>`;
+  const cols = [...arms.map(a => `<th>${esc(nm(a))}</th>`), ...rest.map(a => `<th>${esc(nm(a))}/${esc(nm(base))}</th>`), ...peers.length ? [`<th>e/${peers.map(nm).join("+")}</th>`] : []].join("");
   document.getElementById(px + "st").innerHTML = `<table><thead><tr><th>file</th><th>sub-test</th>${cols}</tr></thead><tbody>` +
     body([...reg, ...bad.filter(r => !reg.includes(r)), ...rows.filter(r => !reg.includes(r) && !bad.includes(r))].map(r => `<tr${r.worst < REG || r.vsBest < BAD ? ' class="flag"' : ""}><td class="f">${esc(r.f)}${layoutTag(r.f)}</td><td class="f s" title="${esc(r.s)}">${esc(r.s)}</td>` +
       arms.map(a => `<td class="${isNaN(r.v[a]) ? "gas" : ""}" title="${r.x[a] ? r.x[a].ms + " ms, twin " + r.x[a].twin + " ms" : ""}">${fmt(r.v[a], 2)}</td>`).join("") +

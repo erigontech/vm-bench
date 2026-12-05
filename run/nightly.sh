@@ -18,20 +18,11 @@ else
 	echo "erigon-evm: build of main failed, see results/erigon-build.log" > results/build-errors.txt
 fi
 BLOCKTEST_ONLY=1 REPEAT=3 run/all.sh > /dev/null
-# Sub-tests: erigon main and the newest dbg branch (alex/dbg_<YYYYMMDD>, main + open PRs); history.py keeps nethermind's column from its latest run.
+# Sub-tests: erigon main; history.py keeps the other clients' columns from their latest run.
 # subtests.sh takes the box lock itself: wrapping it in flock here deadlocks.
-dsrc=${ERIGON_DBG:-$HOME/erigon-vmb-dbg}
-[ -d "$dsrc" ] || git -C "$HOME/erigon" worktree add -q --detach "$dsrc" origin/main
-dref=$(git -C "$dsrc" ls-remote --heads origin 'alex/dbg_20*' | sort -k2 | tail -1 | cut -f1)
-if [ -n "$dref" ] && git -C "$dsrc" fetch -q origin "$dref" && git -C "$dsrc" checkout -q --detach "$dref" &&
-	flock "${BENCH_LOCK:-/tmp/bench.lock}" make -C "$dsrc" evm > results/erigon-dbg-build.log 2>&1; then
-	cp "$dsrc/build/bin/evm" "$HOME/bin/erigon-evm-dbg"
-	run/subtests.sh main="$HOME/bin/erigon-evm" dbg="$HOME/bin/erigon-evm-dbg" > results/st.csv 2> results/st.err &&
-		run/subtests-publish.py results/st.csv "main=$(cat "$HOME/bin/erigon-evm.version")" "dbg=dbg-${dref:0:10}" > /dev/null ||
-		echo "sub-tests failed, see results/st.err" >> results/build-errors.txt
-else
-	echo "erigon-evm: build of the dbg branch failed, see results/erigon-dbg-build.log" >> results/build-errors.txt
-fi
+run/subtests.sh main="$HOME/bin/erigon-evm" > results/st.csv 2> results/st.err &&
+	run/subtests-publish.py results/st.csv "main=$(cat "$HOME/bin/erigon-evm.version")" > /dev/null ||
+	echo "sub-tests failed, see results/st.err" >> results/build-errors.txt
 # BAL-off: erigon main and the latest release of every other client in one run, so the page compares one night and one harness.
 # BAL-on: erigon main only; history.py fills the other clients from their latest run and marks them stale past 2 days.
 # The weekly's benchmarkoor build (32a0739): edb39d4 passes nethermind a flag 2.2.x rejects, so nethermind cannot start.
