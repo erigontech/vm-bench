@@ -1,4 +1,4 @@
-// Writes the needlefish/*.json state tests as blockchain tests for the EVM blocks tier: blocktests/eest/contract/<name>.json and its
+// Writes the <workloads dir>/*.json state tests as blockchain tests for the EVM blocks tier: blocktests/eest/contract/<name>.json and its
 // no-block twin. The workload's caller gets a driver contract that calls the workload's contract with its calldata in a loop, reverts when a
 // call fails and stores keccak256(output), so a client that returns another output or uses other gas fails the block. Calls from other
 // contracts to the driver stop at once, as at an account without code. A file with several inputs gives one workload per labeled input.

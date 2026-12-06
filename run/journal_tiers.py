@@ -53,7 +53,7 @@ def evm(dirs):
     if not f:
         return empty("no blocktest.csv for this build")
     bt = {}
-    for file, c, gas, ms, twin in csv.reader(open(f)):
+    for file, c, gas, ms, twin, *_ in csv.reader(open(f)):
         bt.setdefault(file, {})[c] = (int(gas), int(ms), int(twin))
     files = [x for x in bt if not x.startswith(("precompile/", "contract/"))]
     ok = lambda x, c: c in bt[x] and (lambda g, ms, tw: not ((c != "nethermind" and tw / ms > 0.3) or ms - tw < 100 or g > 1.25e9))(*bt[x][c])

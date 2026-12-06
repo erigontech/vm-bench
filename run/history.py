@@ -36,8 +36,8 @@ for d in sorted(p for p in src.iterdir() if p.is_dir()):
             run["stArms"] = [[r[0], ",".join(r[1:])] for r in csv.reader(open(f)) if not re.fullmatch(r"pr\d+", r[0])]  # a label may contain commas
             continue
         if f.name == "blocktest.csv":
-            for file, client, gas, ms, twin in csv.reader(open(f)):
-                run["bt"].setdefault(file, {})[client] = {"gas": int(gas), "ms": int(ms), "twin": int(twin)}
+            for file, client, gas, ms, twin, *x in csv.reader(open(f)):  # since 2026-12-06: first run, its twin, peak RSS kB
+                run["bt"].setdefault(file, {})[client] = {"gas": int(gas), "ms": int(ms), "twin": int(twin)} | (dict(zip(("first", "firstTwin", "rss"), map(int, x))) if x else {})
             continue
         if f.name in ("node.csv", "nodebal.csv"):
             for test, client, mgas in csv.reader(open(f)):

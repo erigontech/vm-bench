@@ -3,7 +3,8 @@
 # usage: run/blocktest.sh <client>   client = erigon | erigon-notrie | geth | revme | revm2 | nethermind | evmone | gevm  (FILTER=<file glob>)
 # One block per process (see eest-select.py). Every client runs on the same one core (BT_CPU), so a client that spreads
 # work over cores (geth recovers tx senders in parallel) gets no more CPU than erigon's one exec worker.
-# prints file,client,gas,ms,twin_ms  (ms = best of REPEAT runs of the whole file)
+# prints file,client,gas,ms,twin_ms,first_ms,first_twin_ms,peak_rss_kb  (ms = best of REPEAT runs of the whole file, first = its first run,
+# peak RSS = the largest over the file's runs, from wait4 via GNU time)
 # nethermind: file and twin each run second in one nethtest process, after a pass of the file, so dotnet start-up and JIT warm-up cancel.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -24,7 +25,8 @@ case $client in
 	gevm)       cmd=("${GEVM:-$HOME/bin/gevm-blocktest}") ;;
 	*) echo "unknown client $client" >&2; exit 2 ;;
 esac
-cmd=(taskset -c "${BT_CPU:-3}" "${cmd[@]}")
+rss=$(mktemp); trap 'rm -f -- "$rss"' EXIT
+cmd=(/usr/bin/time -f %M -o "$rss" taskset -c "${BT_CPU:-3}" "${cmd[@]}")
 now() { perl -MTime::HiRes=time -e 'printf "%.0f", time * 1e3'; }
 # erigon arms print their FAIL lines to stderr (fd 3); evm blocktest exits 1 on a failed test
 exec 3>&2
@@ -34,7 +36,7 @@ run() { case $client in
 	revm2) "${cmd[@]}" "$1" | grep ' 0 skipped' >/dev/null ;;
 	*) "${cmd[@]}" "$1" >/dev/null ;;
 esac; }
-best() { local b=; for _ in $(seq "${REPEAT:-3}"); do s=$(now); run "$@" 2>/dev/null || return 1; e=$(now); [ -z "$b" ] || [ $((e - s)) -lt "$b" ] && b=$((e - s)); done; echo "$b"; }
+best() { local b= f= m=0 r; for _ in $(seq "${REPEAT:-3}"); do s=$(now); run "$@" 2>/dev/null || return 1; e=$(now); r=$(tail -1 "$rss"); [ "$r" -gt "$m" ] && m=$r; f=${f:-$((e - s))}; [ -z "$b" ] || [ $((e - s)) -lt "$b" ] && b=$((e - s)); done; echo "$b $f $m"; }
 for f in blocktests/eest/*/${FILTER:-*}.json; do
 	name=${f#blocktests/eest/}; name=${name%.json}
 	gas=$(python3 -c 'import json,sys; print(sum(int(b["blockHeader"]["gasUsed"],16) for t in json.load(open(sys.argv[1])).values() for b in t["blocks"]))' "$f")
@@ -42,7 +44,8 @@ for f in blocktests/eest/*/${FILTER:-*}.json; do
 	[ "$client" = gevm ] && grep -qx "$name" run/gevm-skip.txt && continue
 	src=$f
 	case $client in gevm|erigon-notrie) src=blocktests/eest-gevm/$name.json; [ -e "$src" ] || continue ;; esac
-	t=$(best $warm "$src") || { echo "$client: $name failed" >&2; continue; }
-	tw=$(best $warm "blocktests/eest-twin/$name.json") || { echo "$client: $name twin failed" >&2; continue; }
-	echo "$name,$client,$gas,$t,$tw"
+	r=$(best $warm "$src") || { echo "$client: $name failed" >&2; continue; }
+	rw=$(best $warm "blocktests/eest-twin/$name.json") || { echo "$client: $name twin failed" >&2; continue; }
+	read -r t tf m <<< "$r"; read -r tw twf _ <<< "$rw"
+	echo "$name,$client,$gas,$t,$tw,$tf,$twf,$m"
 done

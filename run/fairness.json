@@ -16,5 +16,14 @@
   "progress": [
     "night-to-night moves include (*EVM).run % 64 layout shifts: the nightly does not equalize layout and the confirm re-runs do not check it; the EVM, sub-test and node tiers show their erigon build's offset since 2026-12-06",
     "points before a tier's commitment v3 switch are v2 (BAL-on 2026-11-22, BAL-off 2026-11-28, EVM 2026-11-29)"
+  ],
+  "methodology": [
+    "1. Known criticisms first: run/fairness.json lists, per tier, every check that is not like-for-like; such a tier carries a red badge and gives no headline ratio.",
+    "2. Verified results: an EVM-tier file counts only when the client accepts every block with the fixture's state root (trie-no clients: the post-state, account by account), and a contract workload stores the hash of every call's output, so another output or other gas fails the block; node-tier blocks must be VALID.",
+    "3. Two or more configurations per competitor: not done. Each client runs one configuration (its own test tool, or its default node image); erigon adds erigon-notrie and its dbg build.",
+    "4. Warm and cold: the EVM tier shows the best of 3 and, since 2026-12-06, the first run separately (nethermind is warm by design); the node tier runs one execution per fresh container; no separate cold page-cache I/O number.",
+    "5. Pinned hardware and external RSS: every EVM-tier client runs on the same one pinned core (taskset); since 2026-12-06 its peak RSS comes from wait4 outside the client, and host CPU, RAM and kernel go with client SHAs into versions.csv.",
+    "6. Statistics: geometric means across workloads; per cell the best of 3 runs (EVM tier repeats within 0.4%, nethermind within 4%); no p50/p95/IQR or significance tests; failed and grey cells are shown, not dropped.",
+    "7. Reference and history: every table keeps all clients, geth included; the page is rebuilt from the committed history/ snapshots (run/history.py), and the Progress journal records each night's changes."
   ]
 }

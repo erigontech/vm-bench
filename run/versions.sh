@@ -12,4 +12,7 @@ command -v evm2 >/dev/null && echo "revm2,$(cargo install --list 2>/dev/null | s
 [ -x "${EVMONE:-}" ] && echo "evmone,$("$EVMONE" --version | awk '{print $2}')"
 [ -x "${NETHTEST:-}" ] && echo "nethermind,$("$NETHTEST" --version)"
 [ -x "${GEVM:-$HOME/bin/gevm-blocktest}" ] && echo "gevm,$(awk '/Giulio2002\/gevm/{print $2}' cmd/gevm-blocktest/go.mod)"
+echo "host-cpu,$(lscpu | sed -n 's/^Model name: *//p' | head -1 | tr , ' ')"
+echo "host-ram,$(free -g | awk '/^Mem:/{print $2 " GB"}')"
+echo "host-kernel,$(uname -r)"
 exit 0
