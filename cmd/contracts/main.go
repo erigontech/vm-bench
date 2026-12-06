@@ -77,7 +77,7 @@ func main() {
 	sender := crypto.PubkeyToAddress(key.PublicKey)
 	files, _ := filepath.Glob(filepath.Join(os.Args[1], "*.json"))
 	if os.Args[1] == "dos" {
-		generate("dos_jumpdest_24kb", jumpdestTest(4000, 500), nil, key, sender, os.Args[2])
+		generate("dos_jumpdest_24kb", jumpdestTest(100, 1000), nil, key, sender, os.Args[2])
 		return
 	}
 	prefix := ""
@@ -187,8 +187,12 @@ func generate(name string, st stateTest, data []byte, key *ecdsa.PrivateKey, sen
 			txs--
 		}
 	}
+	codeBytes := 0
+	for _, acc := range st.Pre {
+		codeBytes += len(acc.Code)
+	}
 	copies := 8
-	if len(st.Pre) > 1000 { // a prestate of thousands of contracts would be copied into every test of the file
+	if codeBytes > 1<<20 { // a prestate of megabytes of code would be copied into every test of the file and into the twin's postState
 		copies = 1
 	} else if txs == 1 {
 		copies = 16
@@ -302,7 +306,8 @@ func fixture(network string, gen, blk *types.Block, alloc types.GenesisAlloc, se
 
 // jumpdestTest: n distinct contracts of the maximum code size, PUSH2 t JUMP and then JUMPDESTs, as guillotine's dos_jumpdest_24kb;
 // the JUMP makes clients that analyze lazily analyze the whole code, and t = 24575-i gives each contract its own code hash.
-// Each call of the hub contract calls the next k of them once and reverts when none are left.
+// Each call of the hub contract makes k calls, round robin over the n contracts, so after the first call of a tx each call is warm and
+// costs little gas: a block repeats the analysis of the same few codes unless the client caches it.
 func jumpdestTest(n, k int) stateTest {
 	base, hub := new(big.Int).Lsh(big.NewInt(0xd051), 144), common.HexToAddress("0xd052000000000000000000000000000000000000")
 	caller := "0xd053000000000000000000000000000000000000"
@@ -316,17 +321,12 @@ func jumpdestTest(n, k int) stateTest {
 		c[0], c[1], c[2], c[3] = 0x61, byte(t>>8), byte(t), 0x56
 		pre[common.BigToAddress(new(big.Int).Add(base, big.NewInt(int64(i)))).Hex()] = map[string]any{"balance": "0x0", "nonce": "0x1", "code": hexutil.Bytes(c), "storage": map[string]string{}}
 	}
-	b := []byte{0x5f, 0x54, 0x61, byte(k >> 8), byte(k)} // i = sload(0); push k
+	b := []byte{0x61, byte(k >> 8), byte(k)} // c = k
 	loop := byte(len(b))
-	b = append(b, 0x5b, 0x5f, 0x5f, 0x5f, 0x5f, 0x5f, 0x86, 0x73) // retSize retOff argSize argOff value; dup7 = i
+	b = append(b, 0x5b, 0x5f, 0x5f, 0x5f, 0x5f, 0x5f, 0x60, byte(n), 0x86, 0x06, 0x73) // retSize retOff argSize argOff value; c mod n
 	b = append(b, common.BigToAddress(base).Bytes()...)
-	b = append(b, 0x01, 0x5a, 0xf1, 0x50)                                                 // add; gas; call; pop
-	b = append(b, 0x90, 0x60, 1, 0x01, 0x90, 0x60, 1, 0x90, 0x03, 0x80, 0x60, loop, 0x57) // i+1; k-1; jumpi loop
-	b = append(b, 0x50, 0x61, byte(n>>8), byte(n), 0x81, 0x11, 0x60, 0, 0x57)             // pop; jumpi fail if i > n
-	fail := len(b) - 2
-	b = append(b, 0x5f, 0x55, 0x00) // sstore(0, i)
-	b[fail] = byte(len(b))
-	b = append(b, 0x5b, 0x5f, 0x5f, 0xfd)
+	b = append(b, 0x01, 0x5a, 0xf1, 0x50)                         // add; gas; call; pop
+	b = append(b, 0x60, 1, 0x90, 0x03, 0x80, 0x60, loop, 0x57, 0x00) // c-1; jumpi loop; stop
 	pre[hub.Hex()] = map[string]any{"balance": "0x0", "nonce": "0x1", "code": hexutil.Bytes(b), "storage": map[string]string{}}
 	raw, err := json.Marshal(map[string]any{"env": map[string]string{"currentTimestamp": "0x0"}, "pre": pre,
 		"transaction": map[string]any{"data": []string{"0x"}, "to": hub, "sender": caller}, "post": map[string]any{"Cancun": []any{}}})
