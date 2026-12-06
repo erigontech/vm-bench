@@ -227,8 +227,8 @@ const staleBadge = (d, h = 36) => ageH(d) > h ? ` <span class="stale">stale</spa
 const tierStale = key => [...data.runs].reverse().find(r => Object.keys(r[key]).length)?.[key + "Stale"] || [];
 const staleCell = s => `<td class="gas" title="${esc(`measured more than ${data.peerDays} days before erigon or on other fixtures: ${s.join(", ")}`)}">stale</td>`;
 const clientStale = v => { const m = String(v).match(/\(measured (\d{4}-\d\d-\d\d)\)/); return m ? staleBadge(m[1], 8 * 24) : ""; };
-const buildTag = (v, date, what) => { if (what) shown.push([what, buildName(v), date]); const b = buildName(v);
-  return `<div class="build">erigon ${b.startsWith("dbg") ? `<b>${esc(b)}</b> (main + open PRs)` : esc(b)}, measured ${date.slice(0, 10)}${staleBadge(date)}</div>`; };
+const buildTag = (v, date, what, run64) => { if (what) shown.push([what, buildName(v), date]); const b = buildName(v);
+  return `<div class="build">erigon ${b.startsWith("dbg") ? `<b>${esc(b)}</b> (main + open PRs)` : esc(b)}, (*EVM).run % 64 = ${esc(run64 ?? "not recorded")}, measured ${date.slice(0, 10)}${staleBadge(date)}</div>`; };
 const fold = (h, t = "method, clients and versions") => `<details class="fold"><summary>${t}</summary>${h}</details>`;
 const modeMap = m => Object.fromEntries((m ? m.split("; ") : []).map(x => [x.split(" ")[0], x.slice(x.indexOf(" ") + 1)]));
 const short = d => d.slice(5, 10);
@@ -386,8 +386,8 @@ function btSection(px, groups, what) {
   const btTool = { geth: "evm blocktest", erigon: "evm blocktest", "erigon-notrie": "evm blocktest, ERIGON_DISCARD_COMMITMENT=true", revme: "revme blockchaintest", revm2: "evm2 replay", nethermind: "nethtest -b", evmone: "evmone test", gevm: "RunBlockchainTestFile" };
   const title = { "sc-": "EEST benchmark scenario", "ct-": "Contract" }[px] || "EEST benchmark instruction";
   const run64 = btRun.versions["erigon-evm-run64"];
-  document.getElementById(px + "bt-note").innerHTML = buildTag(btRun.versions["erigon-evm"] || btRun.versions.erigon, btRun.date, title + " blocks") +
-    `<p>erigon (*EVM).run at offset ${run64 ?? "?"} mod 64. Files tagged <span class="tag">layout</span> move 5–29% when it moves between 0 and 32: code layout, not a code change.</p>` +
+  document.getElementById(px + "bt-note").innerHTML = buildTag(btRun.versions["erigon-evm"] || btRun.versions.erigon, btRun.date, title + " blocks", run64) +
+    `<p>Files tagged <span class="tag">layout</span> move 5–29% when (*EVM).run % 64 moves between 0 and 32: code layout, not a code change.</p>` +
     `<p>Grey cells are setup-dominated or too short for a wall clock and stay out of the hero.</p>` + (px !== "sc-" ? `<p>Method, clients and versions as in <a href="#eest-benchmark-scenario">EEST benchmark scenario</a>.</p>` + (px === "ct-" ? `<p>The 16 contract workloads of <a href="https://github.com/refcell/needlefish/blob/main/docs/BENCHMARKS.md">refcell/needlefish</a>, from <a href="https://github.com/alloy-rs/evm2/tree/37fb326b91a76dd07308c703b3f3c85152a6230b/data">alloy-rs/evm2</a> (MIT), since 2026-12-05 (before: 4 from evmts/guillotine), called in a loop by a driver contract at the workload's caller that stores the hash of the output. Their own geometric mean: they are in no other mean or trend.</p>` : "") : fold(clientNote(
     `Eight copies of one 150M-gas block per file, run one after another through each client's own blockchain-test tool, one block per process. ` +
     `Ggas/s = gas / (wall time of the file − wall time of the same file with no blocks), best of 3. ` +
@@ -483,7 +483,7 @@ function nodeSection(id, key, passKey, note) {
   const hc = nc.filter(c => tests.filter(t => res[t][c]).length * 2 >= tests.length);
   const hero = tests.filter(t => cat(t) !== "precompile" && hc.every(c => res[t][c]));
   const pp = (100 * Math.max(...Object.values(run[passKey]).map(r => Math.abs(r - 1)))).toFixed(1);
-  document.getElementById(id + "-note").innerHTML = buildTag(nv.erigon, run.date, { node: "newPayload BAL-off", nodebal: "newPayload BAL-on" }[id]) +
+  document.getElementById(id + "-note").innerHTML = buildTag(nv.erigon, run.date, { node: "newPayload BAL-off", nodebal: "newPayload BAL-on" }[id], nv["erigon-run64"]) +
     (stale.length ? `<p><b class="old">Ratios stale: ${esc(stale.join(", "))} measured more than ${data.peerDays} days before erigon or on other fixtures.</b></p>` : "") + fold(note({ tests, cq, nc, hc, hero, nv, pp, rows: nc.map(c => [c, nv[c], modeMap(nv.modes)[c]]), extra: Object.entries(modeMap(nv.modes)).filter(([c]) => !nc.includes(c)).map(([c, m]) => c + " " + m) }));
   const means = hc.map(c => ({ c, v: geomean(hero.map(t => res[t][c])) }));
   const ref = means.find(r => r.c === "erigon").v, max = Math.max(...means.map(r => r.v));
@@ -543,7 +543,7 @@ const goalNote = html => `<p class="note" style="margin:14px 0 4px">${html}</p>`
       return [{ t, e: r.erigon, b, v, k: r.erigon / v }];
     }).sort((a, b) => a.k - b.k);
     bal = goalNote(`<b>Gold, newPayload BAL-on</b>: ${stale.length ? "ratios stale" : `erigon is #1 on ${rows.filter(x => x.k >= 1).length} of ${rows.length} rows`}. The 10 rows where erigon / best other client is lowest, Mgas/s:`) +
-      buildTag(run.versions.erigon, run.date) +
+      buildTag(run.versions.erigon, run.date, undefined, run.versions["erigon-run64"]) +
       goalTable(["test", "erigon", "best client", "best", "e/best"], rows.slice(0, 10).map(x =>
         `<tr><td class="f" title="${esc(x.t)}">${esc(label(x.t))}</td><td>${fmt(x.e)}</td><td>${name(x.b)}${clientStale(run.versions[x.b])}</td><td>${fmt(x.v)}</td>${rc(x.k)}</tr>`));
   }

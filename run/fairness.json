@@ -14,7 +14,7 @@
     "erigon reads a commitment v2 datadir"
   ],
   "progress": [
-    "night-to-night moves include (*EVM).run % 64 layout shifts: the nightly does not equalize layout, the node tiers do not record it, and the confirm re-runs do not check it",
+    "night-to-night moves include (*EVM).run % 64 layout shifts: the nightly does not equalize layout and the confirm re-runs do not check it; the EVM, sub-test and node tiers show their erigon build's offset since 2026-12-06",
     "points before a tier's commitment v3 switch are v2 (BAL-on 2026-11-22, BAL-off 2026-11-28, EVM 2026-11-29)"
   ]
 }

@@ -18,6 +18,7 @@ echo "filter=$FILTER smoke=$SMOKE fixtures=$FIX"
 {
 	echo "fixtures,$FIX"
 	echo "erigon,$EV"
+	[ -n "${ERUN64:-}" ] && echo "erigon-run64,$ERUN64"
 	for c in $ORDER; do [ $c = erigon ] || { r=${REF[$c]%@*}; echo "$c,${r##*:}"; }; done
 } > "$D/versions.csv"
 

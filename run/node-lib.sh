@@ -16,11 +16,13 @@ command -v "$BENCHMARKOOR" > /dev/null || fail "no benchmarkoor: set BENCHMARKOO
 echo "log $D/log"
 exec 9>"${BENCH_LOCK:-/tmp/bench.lock}"; echo "wait lock $(date -u +%T)"; flock 9; echo "lock $(date -u +%T)"
 
-# Sets IMG[erigon] and EV, the erigon cell of versions.csv.
+# Sets IMG[erigon], EV (the erigon cell of versions.csv) and ERUN64 (its (*EVM).run % 64, empty if unknown).
 if [ -n "${ERIGON_IMAGE:-}" ]; then
 	docker image inspect "$ERIGON_IMAGE" > /dev/null 2>&1 || docker pull -q "$ERIGON_IMAGE" > /dev/null || fail "PULL_FAIL erigon"
 	IMG[erigon]=$(docker image inspect --format '{{.Id}}' "$ERIGON_IMAGE") EV=${ERIGON_LABEL:-main}-${ERIGON_IMAGE##*[:/]}
 	echo "erigon $ERIGON_IMAGE ${IMG[erigon]}"
+	c=$(docker create "$ERIGON_IMAGE") && docker cp "$c:/usr/local/bin/erigon" "$D/erigon.bin" > /dev/null; [ -n "${c:-}" ] && docker rm "$c" > /dev/null
+	ERUN64=$(run/run64.sh "$D/erigon.bin"); rm -f "$D/erigon.bin"
 else
 	[ -d "${ERIGON_SRC:-}" ] || fail "set ERIGON_SRC=<erigon checkout> or ERIGON_IMAGE=<image>"
 	git -C "$ERIGON_SRC" diff --quiet HEAD || fail "DIRTY $ERIGON_SRC"
@@ -31,6 +33,7 @@ else
 	docker build --iidfile "$CTX/iid" -t "vm-bench-erigon:${SE:0:12}" "$CTX" > "$D/img.log" 2>&1 || fail IMG_FAIL "$D/img.log"
 	IMG[erigon]=$(tr -d '[:space:]' < "$CTX/iid") EV=${ERIGON_LABEL:-main}-${SE:0:10}
 	echo "erigon $SE image=${IMG[erigon]:7:12} bin_sha256=$(sha256sum "$CTX/erigon" | cut -c1-16)"
+	ERUN64=$(run/run64.sh "$CTX/erigon")
 fi
 # Pull every other client in ORDER by its pinned reference, log the digest, then run the exact image ID.
 for c in $ORDER; do

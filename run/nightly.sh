@@ -21,7 +21,7 @@ BLOCKTEST_ONLY=1 REPEAT=3 run/all.sh > /dev/null
 # Sub-tests: erigon main; history.py keeps the other clients' columns from their latest run.
 # subtests.sh takes the box lock itself: wrapping it in flock here deadlocks.
 run/subtests.sh main="$HOME/bin/erigon-evm" > results/st.csv 2> results/st.err &&
-	run/subtests-publish.py results/st.csv "main=$(cat "$HOME/bin/erigon-evm.version")" > /dev/null ||
+	run/subtests-publish.py results/st.csv "main=$(cat "$HOME/bin/erigon-evm.version") ((*EVM).run % 64 = $(run/run64.sh "$HOME/bin/erigon-evm"))" > /dev/null ||
 	echo "sub-tests failed, see results/st.err" >> results/build-errors.txt
 # BAL-off: erigon main and the latest release of every other client in one run, so the page compares one night and one harness.
 # BAL-on: erigon main only; history.py fills the other clients from their latest run and marks them stale past 2 days.

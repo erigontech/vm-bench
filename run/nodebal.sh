@@ -32,6 +32,7 @@ echo "filter=$FILTER smoke=$SMOKE fixtures=$BALFIX"
 {
 	echo 'fixtures,"EEST tests-glamsterdam-devnet@v8.1.4 tests/benchmark/compute, filled for Amsterdam at 150M gas with the geth glamsterdam-devnet-8 t8n"'
 	echo "erigon,$EV"
+	[ -n "${ERUN64:-}" ] && echo "erigon-run64,$ERUN64"
 	for c in $ORDER; do
 		[ $c = erigon ] && continue
 		r=${REF[$c]%@*} d=${REF[$c]##*@sha256:} v=VER_$c
