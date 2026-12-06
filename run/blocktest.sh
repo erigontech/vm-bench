@@ -42,10 +42,11 @@ for f in blocktests/eest/*/${FILTER:-*}.json; do
 	gas=$(python3 -c 'import json,sys; print(sum(int(b["blockHeader"]["gasUsed"],16) for t in json.load(open(sys.argv[1])).values() for b in t["blocks"]))' "$f")
 	warm=; [ "$client" = nethermind ] && warm=$f
 	[ "$client" = gevm ] && grep -qx "$name" run/gevm-skip.txt && continue
-	src=$f
-	case $client in gevm|erigon-notrie) src=blocktests/eest-gevm/$name.json; [ -e "$src" ] || continue ;; esac
+	src=$f tw=blocktests/eest-twin/$name.json
+	case $client in gevm|erigon-notrie) src=blocktests/eest-gevm/$name.json; [ -e "$src" ] || continue
+		[ -e "blocktests/eest-gevm-twin/$name.json" ] && tw=blocktests/eest-gevm-twin/$name.json ;; esac
 	r=$(best $warm "$src") || { echo "$client: $name failed" >&2; continue; }
-	rw=$(best $warm "blocktests/eest-twin/$name.json") || { echo "$client: $name twin failed" >&2; continue; }
+	rw=$(best $warm "$tw") || { echo "$client: $name twin failed" >&2; continue; }
 	read -r t tf m <<< "$r"; read -r tw twf _ <<< "$rw"
 	echo "$name,$client,$gas,$t,$tw,$tf,$twf,$m"
 done
