@@ -68,9 +68,10 @@ so nobody has to accept a benchmark patch and any team can rerun it from the pub
 ```
 geth, erigon   evm blocktest <file>
 revm           revme blockchaintest <file>
-revm2           evm2 replay <file>   (cargo +1.100.0 install --locked --git https://github.com/alloy-rs/evm2 --rev 96c645114740f0fbad1820ec9e19371f399a61b2 evm2-cli)
+revm2           evm2 replay <file>   (RUSTFLAGS="-C target-cpu=znver4" cargo +nightly-2026-11-30 install --locked --git https://github.com/alloy-rs/evm2 --rev 96c645114740f0fbad1820ec9e19371f399a61b2 evm2-cli;
+                nightly turns on its tail-call interpreter; target-cpu=native crashes rustc on the bench host)
 nethermind     printf '%s\n' <file> <file> '' | nethtest -b --parallelExecution false -x -j -n
-evmone         evmone test <file>
+evmone         evmone test <file>   (the release tag built with cmake -DNATIVE=ON, run/weekly.sh)
 ```
 
 Why it is fair:

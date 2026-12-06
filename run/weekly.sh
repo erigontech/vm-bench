@@ -21,10 +21,13 @@ step() { local what=$1; shift; echo "== $what" >&2; "$@" || { echo "FAILED $what
 # EVM tier tools (the nightly runs them)
 up_geth() { local t; t=$(latest ethereum/go-ethereum) && go install "github.com/ethereum/go-ethereum/cmd/evm@$t"; }
 up_revme() { local t; t=$(latest bluealloy/revm) && cargo install -q --locked --force --git https://github.com/bluealloy/revm --tag "$t" revme; }
+# evmone from source with NATIVE=ON: x1.059 over the release binary (run/fairness.json, methodology point 3); cmake from pip --user
 up_evmone() {
-	local t url tmp; t=$(latest ethereum/evmone) || return 1
-	url=$(curl -sfL "https://api.github.com/repos/ethereum/evmone/releases/tags/$t" | jq -re '.assets[] | select(.name | test("linux-x86_64.tar.gz$")) | .browser_download_url') || return 1
-	tmp=$HOME/evmone.new; rm -rf "$tmp" && mkdir "$tmp" && curl -sfL --retry 5 --retry-delay 10 "$url" | tar xz -C "$tmp" &&
+	local t src=$HOME/evmone-src tmp=$HOME/evmone.new; t=$(latest ethereum/evmone) || return 1
+	git -C "$src" fetch -q --depth 1 origin tag "$t" && git -C "$src" checkout -q "$t" && rm -rf "${src:?}/build-native" "${tmp:?}" &&
+		PATH=$HOME/.local/bin:$PATH cmake -S "$src" -B "$src/build-native" -DCMAKE_BUILD_TYPE=Release -DNATIVE=ON -DEVMONE_TESTING=ON -DCMAKE_INSTALL_PREFIX="$tmp" > /dev/null &&
+		PATH=$HOME/.local/bin:$PATH cmake --build "$src/build-native" -j8 > /dev/null && PATH=$HOME/.local/bin:$PATH cmake --install "$src/build-native" > /dev/null &&
+		echo "built with NATIVE=ON" > "$tmp/bin/evmone.build" &&
 		LD_LIBRARY_PATH=$tmp/lib "$tmp/bin/evmone" --version > /dev/null && rm -rf "$HOME/evmone" && mv "$tmp" "$HOME/evmone"
 }
 up_nethtest() {
