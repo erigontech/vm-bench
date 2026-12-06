@@ -119,7 +119,7 @@ Also the workloads of two older cross-EVM suites, the same way: `ipsilon_*` are 
 `evmbench_*` are the Solidity benchmarks of [ziyadedher/evm-bench](https://github.com/ziyadedher/evm-bench) at
 `994942c07a6716fe6058ef23cef153b3f7b0d66d` (GPL-3.0, sources and license in `cmd/contracts/evm-bench/`), compiled with `solc --optimize`
 by `cmd/contracts/evm-bench/build.sh`, the state after the constructor as the prestate. Its snailtracer needs solc 0.4.26 and is not built.
-Rebuild: `cd cmd/contracts && go run . needlefish ../../blocktests && go run . ipsilon ../../blocktests ipsilon_ && go run . evm-bench ../../blocktests evmbench_`,
+Rebuild: `cd cmd/contracts && go run . needlefish ../../blocktests && go run . evm2 ../../blocktests && go run . ipsilon ../../blocktests ipsilon_ && go run . evm-bench ../../blocktests evmbench_`,
 then `run/gevm-fixtures.py`.
 
 ## Per sub-test
