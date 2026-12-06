@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Blockchain-test fixtures through each client's own test runner, wall time minus the no-block twin.
 # usage: run/blocktest.sh <client>   client = erigon | erigon-notrie | geth | revme | revm2 | nethermind | evmone | gevm  (FILTER=<file glob>)
-# One block per process (see eest-select.py), no CPU pinning: a client may use its background threads as in production.
+# One block per process (see eest-select.py). Every client runs on the same one core (BT_CPU), so a client that spreads
+# work over cores (geth recovers tx senders in parallel) gets no more CPU than erigon's one exec worker.
 # prints file,client,gas,ms,twin_ms  (ms = best of REPEAT runs of the whole file)
 # nethermind: file and twin each run second in one nethtest process, after a pass of the file, so dotnet start-up and JIT warm-up cancel.
 set -uo pipefail
@@ -23,6 +24,7 @@ case $client in
 	gevm)       cmd=("${GEVM:-$HOME/bin/gevm-blocktest}") ;;
 	*) echo "unknown client $client" >&2; exit 2 ;;
 esac
+cmd=(taskset -c "${BT_CPU:-3}" "${cmd[@]}")
 now() { perl -MTime::HiRes=time -e 'printf "%.0f", time * 1e3'; }
 # erigon arms print their FAIL lines to stderr (fd 3); evm blocktest exits 1 on a failed test
 exec 3>&2
