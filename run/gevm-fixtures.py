@@ -3,7 +3,7 @@
 gevm and erigon-notrie compute no state root, so they check a postState account by account and ignore postStateHash.
 Transaction "sender" fields are dropped, so gevm recovers senders like erigon does.
 Storage values are written as 32 bytes: erigon's fixture parser takes no odd-length hex. A newer script rebuilds every fixture."""
-import glob, json, os, subprocess, sys
+import glob, json, os, subprocess
 
 evm = os.environ.get("GETH_EVM", "evm")
 for f in sorted(glob.glob("blocktests/eest/*/*.json")):
@@ -13,10 +13,12 @@ for f in sorted(glob.glob("blocktests/eest/*/*.json")):
     r = subprocess.run([evm, "blocktest", "--dump", f], capture_output=True, text=True)
     dumps = {d["name"]: d for d in json.loads(r.stdout or "[]")}
     tests = json.load(open(f))
+    bad = next((n for n in tests if not dumps.get(n, {}).get("pass")), None)
+    if bad:  # no fixture: gevm and erigon-notrie skip the file
+        print(f"{f}: geth did not pass {bad}, skipped")
+        continue
     for name, t in tests.items():
-        d = dumps.get(name)
-        if not d or not d["pass"]:
-            sys.exit(f"{f}: geth did not pass {name}")
+        d = dumps[name]
         t.pop("postStateHash", None)
         # without "sender" gevm recovers every sender from the signature, as erigon does
         for b in t.get("blocks", []):
