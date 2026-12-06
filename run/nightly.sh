@@ -51,6 +51,11 @@ if [ -n "${CALLS_FROM:-}" ]; then
 		mkdir -p "history/${s%-*}"
 		mv "$f" "history/${s%-*}/calls.csv"
 	done
+	for f in "$in"/*.ver; do # erigon's (*EVM).run % 64 and the pinned block of that run
+		[ -e "$f" ] || break
+		s=$(basename "$f" .ver)
+		mkdir -p "history/${s%-*}" && mv "$f" "history/${s%-*}/versions.csv"
+	done
 	# Per-fixture CPU profiles of the last 7 nights (main and dbg), outside the repo: ~/vm-bench-prof/<stamp>-<arm>/<fixture>.pb.gz.
 	for f in "$in"/*.prof.tgz; do
 		[ -e "$f" ] || break

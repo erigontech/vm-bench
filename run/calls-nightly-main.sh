@@ -16,12 +16,14 @@ fi
 until flock -n /tmp/sweep20.lock true; do sleep 10; done
 ARMS="erigon reth neth" SWEEP_LIB=1 source /home/erigon/fair4/sweep21.sh
 OUT=$D ERIGON_BIN=$EBIN
+# Erigon at one fixed block: a frozen clone of the commitment-v3 tip node; ~/fair4/CALLS_PIN starts with its head.
+DD=/erigon-data/calls_v3; read -r PIN _ < $HOME/fair4/CALLS_PIN || fail "NO_PIN $HOME/fair4/CALLS_PIN"; export PIN
 RP=8947 # sweep21's 8945 is also erigon-v3ch's (lab v3n0.sh) HTTP port
 PORTS="--port=30403 --authrpc.port=8651 --torrent.port=42169"
 erigon_up() { systemd-run --user -P -t -G --wait -p MemoryMax=$MEM --unit=erigon-bench \
     taskset -c "$SRV" "$ERIGON_BIN" --datadir "$DD" --chain=mainnet --prune.mode=full \
     --prune.experimental.include-commitment-history --private.api.addr=127.0.0.1:9195 \
-    --externalcl --nodiscover --maxpeers=0 --no-downloader --txpool.disable $PORTS \
+    --externalcl --nodiscover --maxpeers=0 --no-downloader --txpool.disable --experimental.commitment-v3=true $PORTS \
     --http.port=$EP --http.api=eth,debug,trace,net,web3 --log.console.verbosity=warn \
     --pprof --pprof.addr=127.0.0.1 --pprof.port=6070 > "$OUT/erigon-$1.log" 2>&1 < /dev/null & ERUN=$!; }
 reth_up() { systemctl --user reset-failed reth-bench 2>/dev/null
@@ -52,15 +54,14 @@ if [ -n "${SMOKE:-}" ]; then
 fi
 . /home/erigon/bench/execpass.lib.sh
 measure $L http://127.0.0.1:$EP/ calls-erigon.csv
+printf "erigon-run64,%s\npin,%s\n" "$(cd ~/vm-bench && run/run64.sh $EBIN)" "$PIN" > $D/versions.csv
 execpass http://127.0.0.1:$EP/ $D/calls-erigon.csv; echo "execpass rows=$(grep -c ",[0-9.]*,[0-9.]*$" $D/calls-erigon.csv)"
 erigon_down x
-RV=$($HOME/reth/reth --version | sed -n '1s/Reth Version: //p')
-reth_up x; wait_stable $RP || { echo NO_RESPONSE reth; tail -20 $D/reth-x.log; reth_down x; echo CALLS_DONE; exit 1; }
-AT_FROM=$D/calls-erigon.csv measure reth-$RV http://127.0.0.1:$RP/ calls-reth.csv
-reth_down x
+# reth is off: /erigon-data/reth_full is at another block and cannot sync, and a ratio needs both clients at $PIN.
 neth_up x; wait_stable $NP || { echo NO_RESPONSE neth; neth_down x; echo CALLS_DONE; exit 1; }
 NV=$(timeout 60 sudo -n docker run --rm neth-bc16 --version 2>/dev/null | sed -n "s/^Version: *//p" | head -1)
-AT_FROM=$D/calls-erigon.csv measure nethermind-${NV:-unknown} http://127.0.0.1:$NP/ calls-neth.csv
+PIN= AT_FROM=$D/calls-erigon.csv measure nethermind-${NV:-unknown} http://127.0.0.1:$NP/ calls-neth.csv
 neth_down x
-(cd ~/vm-bench && run/calls-match.py $(for c in calls-erigon.csv calls-reth.csv calls-neth.csv; do [ -s $D/$c ] && echo $D/$c; done) > $D/calls.csv)
+(cd ~/vm-bench && run/calls-match.py $D/calls-erigon.csv > $D/calls.csv)
+[ -s $D/calls-neth.csv ] && (cd ~/vm-bench && AT_ANY=1 run/calls-match.py $D/calls-erigon.csv $D/calls-neth.csv | awk -F, '$2 ~ /^nethermind/' >> $D/calls.csv)
 echo CALLS_DONE

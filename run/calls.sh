@@ -5,6 +5,7 @@
 # needs wrk and bodies3.lua (LUA=...). at = block, or latest when the node no longer keeps the fixture's block.
 # AT_FROM=<csv of an earlier client>: run each row at that client's at (block or latest) and skip rows it did not run,
 # so two clients serve the same call; run/calls-match.py then fails a row whose gas differs.
+# PIN=<block>: every row at that block (at = pin), for clients that hold the same head; a client without PIN runs pin rows at latest.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 client=$1 url=${2:-http://127.0.0.1:8545/} LUA=${LUA:-$HOME/bench/bodies3.lua}
@@ -14,8 +15,13 @@ run/calls.py | while IFS=$'\t' read -r fixture body latest expect; do
 	if [ -n "${AT_FROM:-}" ]; then
 		at=$(awk -F, -v f="$fixture" '$1 == f { print $7; exit }' "$AT_FROM")
 		[ -n "$at" ] || { echo "$fixture: not run by the first client" >&2; continue; }
-		if [ "$at" = latest ]; then printf '%s\n' "$latest" > "$tmp/body"; else printf '%s\n' "$body" > "$tmp/body"; fi
+		[ "$at" = pin ] && [ -z "${PIN:-}" ] && at=latest
+		if [ "$at" = block ]; then printf '%s\n' "$body" > "$tmp/body"; else printf '%s\n' "$latest" > "$tmp/body"; fi
 		ok || { echo "$fixture: call failed at $at" >&2; continue; }
+	elif [ -n "${PIN:-}" ]; then
+		at=pin
+		printf '%s\n' "$latest" > "$tmp/body"
+		ok || { echo "$fixture: call failed at $PIN" >&2; continue; }
 	else
 		at=block
 		printf '%s\n' "$body" > "$tmp/body"
