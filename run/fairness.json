@@ -11,7 +11,7 @@
   "nodebal": [],
   "calls": [
     "no reth: the reth database on the box is at block 26069228 and cannot sync, so there is no erigon/reth ratio until reth has a database at erigon's pinned block",
-    "Nethermind runs at its own head (it keeps only the latest state); e/n compares only rows where both executed the same gas"
+    "Nethermind runs at its own head (it keeps only the latest state), a different block from erigon's: its absolute numbers only, no ratio"
   ],
   "progress": [
     "night-to-night moves include (*EVM).run % 64 layout shifts: the nightly does not equalize layout and the confirm re-runs do not check it; the EVM, sub-test and node tiers show their erigon build's offset since 2026-12-06",

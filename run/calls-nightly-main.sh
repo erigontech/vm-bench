@@ -63,5 +63,5 @@ NV=$(timeout 60 sudo -n docker run --rm neth-bc16 --version 2>/dev/null | sed -n
 PIN= AT_FROM=$D/calls-erigon.csv measure nethermind-${NV:-unknown} http://127.0.0.1:$NP/ calls-neth.csv
 neth_down x
 (cd ~/vm-bench && run/calls-match.py $D/calls-erigon.csv > $D/calls.csv)
-[ -s $D/calls-neth.csv ] && (cd ~/vm-bench && AT_ANY=1 run/calls-match.py $D/calls-erigon.csv $D/calls-neth.csv | awk -F, '$2 ~ /^nethermind/' >> $D/calls.csv)
+[ -s $D/calls-neth.csv ] && cat $D/calls-neth.csv >> $D/calls.csv # at its own head: absolute numbers, no ratio
 echo CALLS_DONE
