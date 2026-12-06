@@ -109,7 +109,14 @@ cmd/contracts/needlefish/ holds the state tests needlefish runs, [alloy-rs/evm2]
 contract with the workload's calldata in a loop, fails the block when a call fails and stores the hash of the output, so every client must return
 the same output with the same gas; calls from other contracts to the driver stop at once, as at an account without code. About 12M gas per tx and
 100M per block; a workload that moves its own state (weth, curve_stableswap) gets fewer calls, as many as pass. They have their own mean.
-Rebuild: `cd cmd/contracts && go run . needlefish ../../blocktests`, then `run/gevm-fixtures.py`.
+Since 2026-12-06 also the workloads of two older cross-EVM suites, the same way: `ipsilon_*` are the state tests of
+[ipsilon/evm-benchmarks](https://github.com/ipsilon/evm-benchmarks) at `d8b88f4046a87d6b902378cef752591f95427b43` (`benchmarks/main` and
+`benchmarks/micro`, Apache-2.0, in `cmd/contracts/ipsilon/`), one workload per labeled input, their London code run under Cancun;
+`evmbench_*` are the Solidity benchmarks of [ziyadedher/evm-bench](https://github.com/ziyadedher/evm-bench) at
+`994942c07a6716fe6058ef23cef153b3f7b0d66d` (GPL-3.0, sources and license in `cmd/contracts/evm-bench/`), compiled with `solc --optimize`
+by `cmd/contracts/evm-bench/build.sh`, the state after the constructor as the prestate. Its snailtracer needs solc 0.4.26 and is not built.
+Rebuild: `cd cmd/contracts && go run . needlefish ../../blocktests && go run . ipsilon ../../blocktests ipsilon_ && go run . evm-bench ../../blocktests evmbench_`,
+then `run/gevm-fixtures.py`.
 
 ## Per sub-test
 

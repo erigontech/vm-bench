@@ -1,10 +1,14 @@
 // Writes the needlefish/*.json state tests as blockchain tests for the EVM blocks tier: blocktests/eest/contract/<name>.json and its
 // no-block twin. The workload's caller gets a driver contract that calls the workload's contract with its calldata in a loop, reverts when a
 // call fails and stores keccak256(output), so a client that returns another output or uses other gas fails the block. Calls from other
-// contracts to the driver stop at once, as at an account without code. usage: go run . <workloads dir> <blocktests dir>
+// contracts to the driver stop at once, as at an account without code. A file with several inputs gives one workload per labeled input.
+// usage: go run . <workloads dir> <blocktests dir> [name prefix]
+//
+//	go run . deploy <solc .bin file> <calldata hex>: a state test whose prestate is the contract after its constructor
 package main
 
 import (
+	"crypto/ecdsa"
 	"encoding/json"
 	"fmt"
 	"math/big"
@@ -18,15 +22,19 @@ import (
 	"github.com/ethereum/go-ethereum/consensus/beacon"
 	"github.com/ethereum/go-ethereum/consensus/ethash"
 	"github.com/ethereum/go-ethereum/core"
+	"github.com/ethereum/go-ethereum/core/tracing"
 	"github.com/ethereum/go-ethereum/core/types"
+	"github.com/ethereum/go-ethereum/core/vm"
+	"github.com/ethereum/go-ethereum/core/vm/runtime"
 	"github.com/ethereum/go-ethereum/crypto"
 	"github.com/ethereum/go-ethereum/params"
 	"github.com/ethereum/go-ethereum/rlp"
 )
 
 type stateTest struct {
-	Env struct{ CurrentTimestamp math.HexOrDecimal64 }
-	Pre map[common.Address]struct {
+	Info struct{ Labels map[string]string } `json:"_info"`
+	Env  struct{ CurrentTimestamp math.HexOrDecimal64 }
+	Pre  map[common.Address]struct {
 		Balance *math.HexOrDecimal256
 		Nonce   math.HexOrDecimal64
 		Code    hexutil.Bytes
@@ -60,9 +68,17 @@ func driver(to common.Address, n int) []byte {
 }
 
 func main() {
+	if os.Args[1] == "deploy" {
+		deploy(os.Args[2], os.Args[3])
+		return
+	}
 	key, _ := crypto.HexToECDSA("45a915e4d060149eb4365960e6a7a45f334393093061116b197e3240065ff2d8") // the EEST test account
 	sender := crypto.PubkeyToAddress(key.PublicKey)
 	files, _ := filepath.Glob(filepath.Join(os.Args[1], "*.json"))
+	prefix := ""
+	if len(os.Args) > 3 {
+		prefix = os.Args[3]
+	}
 	for _, f := range files {
 		raw, err := os.ReadFile(f)
 		check(err)
@@ -74,94 +90,140 @@ func main() {
 		var st stateTest
 		for _, st = range tests {
 		}
-		name, network := strings.TrimSuffix(filepath.Base(f), ".json"), ""
-		for network = range st.Post {
-		}
-		zero := uint64(0)
-		cfg := *params.AllEthashProtocolChanges
-		cfg.ChainID, cfg.TerminalTotalDifficulty, cfg.MergeNetsplitBlock = big.NewInt(1), big.NewInt(0), big.NewInt(0)
-		cfg.ShanghaiTime, cfg.CancunTime, cfg.BlobScheduleConfig = &zero, &zero, params.DefaultBlobSchedule
-		cfg.PragueTime, cfg.OsakaTime = nil, nil
-		alloc := types.GenesisAlloc{params.BeaconRootsAddress: {Nonce: 1, Code: params.BeaconRootsCode, Balance: big.NewInt(0)}}
-		txGas := uint64(1 << 30)
-		if network == "Osaka" {
-			cfg.PragueTime, cfg.OsakaTime, txGas = &zero, &zero, params.MaxTxGas
-			for a, c := range map[common.Address][]byte{params.HistoryStorageAddress: params.HistoryStorageCode, params.WithdrawalQueueAddress: params.WithdrawalQueueCode, params.ConsolidationQueueAddress: params.ConsolidationQueueCode} {
-				alloc[a] = types.Account{Nonce: 1, Code: c, Balance: big.NewInt(0)}
+		for i, data := range st.Transaction.Data {
+			name := prefix + strings.TrimSuffix(filepath.Base(f), ".json")
+			if len(st.Transaction.Data) > 1 {
+				name += "_" + st.Info.Labels[fmt.Sprint(i)]
 			}
-		} else if network != "Cancun" {
-			panic(name + ": fork " + network)
+			generate(name, st, data, key, sender, os.Args[2])
 		}
-		for a, acc := range st.Pre {
-			c := types.Account{Nonce: uint64(acc.Nonce), Balance: (*big.Int)(acc.Balance), Code: acc.Code, Storage: map[common.Hash]common.Hash{}}
-			for k, v := range acc.Storage {
-				c.Storage[common.HexToHash(k)] = common.HexToHash(v)
-			}
-			if c.Balance.Sign() != 0 || c.Nonce != 0 || len(c.Code) != 0 {
-				alloc[a] = c
-			}
-		}
-		alloc[sender] = types.Account{Balance: new(big.Int).Lsh(big.NewInt(1), 100)}
-		ts := uint64(0)
-		if uint64(st.Env.CurrentTimestamp) > 10 {
-			ts = uint64(st.Env.CurrentTimestamp) - 10
-		}
-		build := func(calls, txs int) (*core.Genesis, *types.Block, types.Receipts, bool) {
-			drv := alloc[st.Transaction.Sender]
-			drv.Code, drv.Storage = driver(st.Transaction.To, calls), nil
-			if drv.Balance == nil {
-				drv.Balance = big.NewInt(0)
-			}
-			alloc[st.Transaction.Sender] = drv
-			g := &core.Genesis{Config: &cfg, Alloc: alloc, GasLimit: 1e12, BaseFee: big.NewInt(7), Difficulty: big.NewInt(0), Timestamp: ts}
-			_, blocks, receipts := core.GenerateChainWithGenesis(g, beacon.New(ethash.NewFaker()), 1, func(_ int, b *core.BlockGen) {
-				b.SetPoS()
-				for i := range txs {
-					tx, err := types.SignNewTx(key, types.LatestSigner(&cfg), &types.LegacyTx{Nonce: uint64(i), GasPrice: big.NewInt(10), Gas: txGas, To: &st.Transaction.Sender, Data: st.Transaction.Data[0]})
-					check(err)
-					b.AddTx(tx)
-				}
-			})
-			for _, r := range receipts[0] {
-				if r.Status != 1 {
-					return nil, nil, nil, false
-				}
-			}
-			return g, blocks[0], receipts[0], true
-		}
-		// about 12M gas per tx (Osaka caps a tx at 16.7M) and 100M per block; one block per file copy, every copy starts from the prestate
-		// a workload that moves its own state (a swap, a transfer) fails after enough calls: halve the calls, then drop txs, until it passes
-		_, _, r1, ok1 := build(1, 1)
-		_, _, r2, ok2 := build(2, 1)
-		if !ok1 {
-			panic(name + ": the first call failed")
-		}
-		one := int(r1[0].GasUsed)
-		if ok2 {
-			one = max(int(r2[0].GasUsed-r1[0].GasUsed), 1)
-		}
-		calls := max(12_000_000/one, 1)
-		txs := min(max(100_000_000/(calls*one), 1), 9)
-		g, blk, receipts, ok := build(calls, txs)
-		for ; !ok; g, blk, receipts, ok = build(calls, txs) {
-			if calls > 1 {
-				calls /= 2
-			} else {
-				txs--
-			}
-		}
-		copies := 8
-		if txs == 1 {
-			copies = 16
-		}
-		gen := g.ToBlock()
-		t := fixture(network, gen, blk, alloc, sender)
-		write(filepath.Join(os.Args[2], "eest", "contract", name+".json"), t, copies)
-		t["blocks"], t["lastblockhash"], t["postState"] = []any{}, gen.Hash(), t["pre"]
-		delete(t, "postStateHash")
-		write(filepath.Join(os.Args[2], "eest-twin", "contract", name+".json"), t, copies)
-		fmt.Printf("%s: %d tx x %d calls, block gas %d (tx %d), %d copies\n", name, txs, calls, blk.GasUsed(), receipts[0].GasUsed, copies)
 	}
+}
+
+func generate(name string, st stateTest, data []byte, key *ecdsa.PrivateKey, sender common.Address, out string) {
+	network := ""
+	for network = range st.Post {
+	}
+	if st.Transaction.Sender == sender { // the signing account must stay an EOA, so the driver goes elsewhere
+		st.Transaction.Sender = common.HexToAddress("0xd71e700000000000000000000000000000000001")
+	}
+	zero := uint64(0)
+	cfg := *params.AllEthashProtocolChanges
+	cfg.ChainID, cfg.TerminalTotalDifficulty, cfg.MergeNetsplitBlock = big.NewInt(1), big.NewInt(0), big.NewInt(0)
+	cfg.ShanghaiTime, cfg.CancunTime, cfg.BlobScheduleConfig = &zero, &zero, params.DefaultBlobSchedule
+	cfg.PragueTime, cfg.OsakaTime = nil, nil
+	alloc := types.GenesisAlloc{params.BeaconRootsAddress: {Nonce: 1, Code: params.BeaconRootsCode, Balance: big.NewInt(0)}}
+	txGas := uint64(1 << 30)
+	if network == "Osaka" {
+		cfg.PragueTime, cfg.OsakaTime, txGas = &zero, &zero, params.MaxTxGas
+		for a, c := range map[common.Address][]byte{params.HistoryStorageAddress: params.HistoryStorageCode, params.WithdrawalQueueAddress: params.WithdrawalQueueCode, params.ConsolidationQueueAddress: params.ConsolidationQueueCode} {
+			alloc[a] = types.Account{Nonce: 1, Code: c, Balance: big.NewInt(0)}
+		}
+	} else if network == "London" { // ipsilon/evm-benchmarks; its code runs the same under Cancun
+		network = "Cancun"
+	} else if network != "Cancun" {
+		panic(name + ": fork " + network)
+	}
+	for a, acc := range st.Pre {
+		c := types.Account{Nonce: uint64(acc.Nonce), Balance: (*big.Int)(acc.Balance), Code: acc.Code, Storage: map[common.Hash]common.Hash{}}
+		for k, v := range acc.Storage {
+			c.Storage[common.HexToHash(k)] = common.HexToHash(v)
+		}
+		if c.Balance.Sign() != 0 || c.Nonce != 0 || len(c.Code) != 0 {
+			alloc[a] = c
+		}
+	}
+	alloc[sender] = types.Account{Balance: new(big.Int).Lsh(big.NewInt(1), 100)}
+	ts := uint64(0)
+	if uint64(st.Env.CurrentTimestamp) > 10 {
+		ts = uint64(st.Env.CurrentTimestamp) - 10
+	}
+	build := func(calls, txs int) (*core.Genesis, *types.Block, types.Receipts, bool) {
+		drv := alloc[st.Transaction.Sender]
+		drv.Code, drv.Storage = driver(st.Transaction.To, calls), nil
+		if drv.Balance == nil {
+			drv.Balance = big.NewInt(0)
+		}
+		alloc[st.Transaction.Sender] = drv
+		g := &core.Genesis{Config: &cfg, Alloc: alloc, GasLimit: 1e12, BaseFee: big.NewInt(7), Difficulty: big.NewInt(0), Timestamp: ts}
+		_, blocks, receipts := core.GenerateChainWithGenesis(g, beacon.New(ethash.NewFaker()), 1, func(_ int, b *core.BlockGen) {
+			b.SetPoS()
+			for i := range txs {
+				tx, err := types.SignNewTx(key, types.LatestSigner(&cfg), &types.LegacyTx{Nonce: uint64(i), GasPrice: big.NewInt(10), Gas: txGas, To: &st.Transaction.Sender, Data: data})
+				check(err)
+				b.AddTx(tx)
+			}
+		})
+		for _, r := range receipts[0] {
+			if r.Status != 1 {
+				return nil, nil, nil, false
+			}
+		}
+		return g, blocks[0], receipts[0], true
+	}
+	// about 12M gas per tx (Osaka caps a tx at 16.7M) and 100M per block; one block per file copy, every copy starts from the prestate
+	// a workload that moves its own state (a swap, a transfer) fails after enough calls: halve the calls, then drop txs, until it passes
+	_, _, r1, ok1 := build(1, 1)
+	_, _, r2, ok2 := build(2, 1)
+	if !ok1 {
+		panic(name + ": the first call failed")
+	}
+	one := int(r1[0].GasUsed)
+	if ok2 {
+		one = max(int(r2[0].GasUsed-r1[0].GasUsed), 1)
+	}
+	calls := max(12_000_000/one, 1)
+	txs := min(max(100_000_000/(calls*one), 1), 9)
+	g, blk, receipts, ok := build(calls, txs)
+	for ; !ok; g, blk, receipts, ok = build(calls, txs) {
+		if calls > 1 {
+			calls /= 2
+		} else {
+			txs--
+		}
+	}
+	copies := 8
+	if txs == 1 {
+		copies = 16
+	}
+	gen := g.ToBlock()
+	t := fixture(network, gen, blk, alloc, sender)
+	write(filepath.Join(out, "eest", "contract", name+".json"), t, copies)
+	t["blocks"], t["lastblockhash"], t["postState"] = []any{}, gen.Hash(), t["pre"]
+	delete(t, "postStateHash")
+	write(filepath.Join(out, "eest-twin", "contract", name+".json"), t, copies)
+	fmt.Printf("%s: %d tx x %d calls, block gas %d (tx %d), %d copies\n", name, txs, calls, blk.GasUsed(), receipts[0].GasUsed, copies)
+}
+
+// deploy runs the constructor and takes its storage from the SSTOREs it executes: the constructors here make no calls.
+func deploy(binFile, calldata string) {
+	bin, err := os.ReadFile(binFile)
+	check(err)
+	sender := common.HexToAddress("0xa94f5374fce5edbc8e2a8697c15331677e6ebf0b")
+	storage := map[string]string{}
+	sstore := func(_ uint64, op byte, _, _ uint64, scope tracing.OpContext, _ []byte, _ int, _ error) {
+		if s := scope.StackData(); op == byte(vm.SSTORE) {
+			storage[s[len(s)-1].Hex()] = s[len(s)-2].Hex()
+		}
+	}
+	code, addr, _, err := runtime.Create(common.FromHex(strings.TrimSpace(string(bin))), &runtime.Config{Origin: sender, GasLimit: 1 << 30, EVMConfig: vm.Config{Tracer: &tracing.Hooks{OnOpcode: sstore}}})
+	check(err)
+	for k, v := range storage {
+		if v == "0x0" {
+			delete(storage, k)
+		}
+	}
+	empty := map[string]string{}
+	t := map[string]any{filepath.Base(binFile): map[string]any{
+		"env": map[string]string{"currentTimestamp": "0x0"},
+		"pre": map[string]any{
+			sender.Hex(): map[string]any{"balance": "0x0", "nonce": "0x0", "code": "0x", "storage": empty},
+			addr.Hex():   map[string]any{"balance": "0x0", "nonce": "0x1", "code": hexutil.Bytes(code), "storage": storage}},
+		"transaction": map[string]any{"data": []string{"0x" + calldata}, "to": addr, "sender": sender},
+		"post":        map[string]any{"Cancun": []any{}}}}
+	b, err := json.MarshalIndent(t, "", " ")
+	check(err)
+	fmt.Println(string(b))
 }
 
 func write(path string, t map[string]any, copies int) {
