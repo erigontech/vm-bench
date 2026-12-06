@@ -5,6 +5,7 @@
 // usage: go run . <workloads dir> <blocktests dir> [name prefix]
 //
 //	go run . deploy <solc .bin file> <calldata hex>: a state test whose prestate is the contract after its constructor
+//	go run . dos <blocktests dir>: dos_jumpdest_24kb, see jumpdestTest
 package main
 
 import (
@@ -75,6 +76,10 @@ func main() {
 	key, _ := crypto.HexToECDSA("45a915e4d060149eb4365960e6a7a45f334393093061116b197e3240065ff2d8") // the EEST test account
 	sender := crypto.PubkeyToAddress(key.PublicKey)
 	files, _ := filepath.Glob(filepath.Join(os.Args[1], "*.json"))
+	if os.Args[1] == "dos" {
+		generate("dos_jumpdest_24kb", jumpdestTest(4000, 250), nil, key, sender, os.Args[2])
+		return
+	}
 	prefix := ""
 	if len(os.Args) > 3 {
 		prefix = os.Args[3]
@@ -183,7 +188,9 @@ func generate(name string, st stateTest, data []byte, key *ecdsa.PrivateKey, sen
 		}
 	}
 	copies := 8
-	if txs == 1 {
+	if len(st.Pre) > 1000 { // a prestate of thousands of contracts would be copied into every test of the file
+		copies = 1
+	} else if txs == 1 {
 		copies = 16
 	}
 	gen := g.ToBlock()
@@ -284,4 +291,39 @@ func fixture(network string, gen, blk *types.Block, alloc types.GenesisAlloc, se
 	return map[string]any{"network": network, "genesisBlockHeader": header(gen.Header()), "pre": pre, "postStateHash": blk.Root(), "lastblockhash": blk.Hash(),
 		"config": map[string]any{"network": network, "chainid": "0x01", "blobSchedule": sched}, "genesisRLP": enc(gen), "sealEngine": "NoProof",
 		"blocks": []any{map[string]any{"blockHeader": header(blk.Header()), "transactions": txs, "uncleHeaders": []any{}, "withdrawals": []any{}, "rlp": enc(blk), "blocknumber": "1"}}}
+}
+
+// jumpdestTest: n distinct contracts of the maximum code size, STOP and then JUMPDESTs, three bytes varied per contract so each
+// has its own code hash. Each call of the hub contract calls the next k of them once and reverts when none are left, so the
+// block loads and analyzes every contract once.
+func jumpdestTest(n, k int) stateTest {
+	base, hub := new(big.Int).Lsh(big.NewInt(0xd051), 144), common.HexToAddress("0xd052000000000000000000000000000000000000")
+	caller := "0xd053000000000000000000000000000000000000"
+	pre := map[string]any{caller: map[string]any{"balance": "0x0", "nonce": "0x0", "code": "0x", "storage": map[string]string{}}}
+	for i := range n {
+		c := make([]byte, params.MaxCodeSize)
+		for j := 1; j < len(c); j++ {
+			c[j] = 0x5b
+		}
+		c[1], c[2], c[3] = byte(i/0x50/0x50), byte(i/0x50%0x50), byte(i%0x50) // below 0x5f: no PUSH, so no JUMPDEST is skipped as push data
+		pre[common.BigToAddress(new(big.Int).Add(base, big.NewInt(int64(i)))).Hex()] = map[string]any{"balance": "0x0", "nonce": "0x1", "code": hexutil.Bytes(c), "storage": map[string]string{}}
+	}
+	b := []byte{0x5f, 0x54, 0x61, byte(k >> 8), byte(k)} // i = sload(0); push k
+	loop := byte(len(b))
+	b = append(b, 0x5b, 0x5f, 0x5f, 0x5f, 0x5f, 0x5f, 0x86, 0x73) // retSize retOff argSize argOff value; dup7 = i
+	b = append(b, common.BigToAddress(base).Bytes()...)
+	b = append(b, 0x01, 0x5a, 0xf1, 0x50)                                                 // add; gas; call; pop
+	b = append(b, 0x90, 0x60, 1, 0x01, 0x90, 0x60, 1, 0x90, 0x03, 0x80, 0x60, loop, 0x57) // i+1; k-1; jumpi loop
+	b = append(b, 0x50, 0x61, byte(n>>8), byte(n), 0x81, 0x11, 0x60, 0, 0x57)             // pop; jumpi fail if i > n
+	fail := len(b) - 2
+	b = append(b, 0x5f, 0x55, 0x00) // sstore(0, i)
+	b[fail] = byte(len(b))
+	b = append(b, 0x5b, 0x5f, 0x5f, 0xfd)
+	pre[hub.Hex()] = map[string]any{"balance": "0x0", "nonce": "0x1", "code": hexutil.Bytes(b), "storage": map[string]string{}}
+	raw, err := json.Marshal(map[string]any{"env": map[string]string{"currentTimestamp": "0x0"}, "pre": pre,
+		"transaction": map[string]any{"data": []string{"0x"}, "to": hub, "sender": caller}, "post": map[string]any{"Cancun": []any{}}})
+	check(err)
+	var st stateTest
+	check(json.Unmarshal(raw, &st))
+	return st
 }
