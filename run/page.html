@@ -405,6 +405,7 @@ function btSection(px, groups, what) {
      `This tier compares interpreters: every client executes the block on one thread, so erigon runs with one exec worker. With its default workers erigon runs the txs of one sender in parallel, about x2 on these blocks. The node tier runs each client's default node.`,
      `nethtest's dotnet start-up is ~3 s, so nethermind runs the file and the twin second in one process after a pass of the file: start-up and JIT warm-up cancel, nethermind is measured warm, and only the 100 ms floor greys its cells.`,
      `A client with fewer than half of its blocks valid is left out of the hero.`,
+     `guillotine (<a href="https://github.com/evmts/guillotine/tree/e3979fad5890931ac439a15ea22583c2d0c84373">evmts/guillotine e3979fad</a>) is absent: its only blockchain-test runner is a smoke test that runs the first test of a file, takes tx senders from the fixture, makes no EIP-4788 system call, sets prevrandao and the blob base fee to zero and checks no state root, so it cannot run these blocks with the same checks.`,
      `The precompile tests repeat one input, and geth and neth serve repeated precompile calls from a result cache, so that group compares caches, not precompiles; the hero uses instruction and scenario only.`,
      `Fixtures: <a href="https://github.com/ethereum/execution-specs/releases/tag/tests-benchmark%40v0.0.9">EEST tests-benchmark@v0.0.9</a>, 150M variant.`], "tool")));
   const btGgas = (f, c) => { const x = btRun.bt[f]?.[c]; return x && x.ms > x.twin ? x.gas / (x.ms - x.twin) / 1e6 : NaN; };
