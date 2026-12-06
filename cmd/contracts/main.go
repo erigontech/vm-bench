@@ -77,7 +77,7 @@ func main() {
 	sender := crypto.PubkeyToAddress(key.PublicKey)
 	files, _ := filepath.Glob(filepath.Join(os.Args[1], "*.json"))
 	if os.Args[1] == "dos" {
-		generate("dos_jumpdest_24kb", jumpdestTest(4000, 250), nil, key, sender, os.Args[2])
+		generate("dos_jumpdest_24kb", jumpdestTest(4000, 500), nil, key, sender, os.Args[2])
 		return
 	}
 	prefix := ""
@@ -293,19 +293,20 @@ func fixture(network string, gen, blk *types.Block, alloc types.GenesisAlloc, se
 		"blocks": []any{map[string]any{"blockHeader": header(blk.Header()), "transactions": txs, "uncleHeaders": []any{}, "withdrawals": []any{}, "rlp": enc(blk), "blocknumber": "1"}}}
 }
 
-// jumpdestTest: n distinct contracts of the maximum code size, STOP and then JUMPDESTs, three bytes varied per contract so each
-// has its own code hash. Each call of the hub contract calls the next k of them once and reverts when none are left, so the
-// block loads and analyzes every contract once.
+// jumpdestTest: n distinct contracts of the maximum code size, PUSH2 t JUMP and then JUMPDESTs, as guillotine's dos_jumpdest_24kb;
+// the JUMP makes clients that analyze lazily analyze the whole code, and t = 24575-i gives each contract its own code hash.
+// Each call of the hub contract calls the next k of them once and reverts when none are left.
 func jumpdestTest(n, k int) stateTest {
 	base, hub := new(big.Int).Lsh(big.NewInt(0xd051), 144), common.HexToAddress("0xd052000000000000000000000000000000000000")
 	caller := "0xd053000000000000000000000000000000000000"
 	pre := map[string]any{caller: map[string]any{"balance": "0x0", "nonce": "0x0", "code": "0x", "storage": map[string]string{}}}
 	for i := range n {
 		c := make([]byte, params.MaxCodeSize)
-		for j := 1; j < len(c); j++ {
+		for j := range c {
 			c[j] = 0x5b
 		}
-		c[1], c[2], c[3] = byte(i/0x50/0x50), byte(i/0x50%0x50), byte(i%0x50) // below 0x5f: no PUSH, so no JUMPDEST is skipped as push data
+		t := len(c) - 1 - i
+		c[0], c[1], c[2], c[3] = 0x61, byte(t>>8), byte(t), 0x56
 		pre[common.BigToAddress(new(big.Int).Add(base, big.NewInt(int64(i)))).Hex()] = map[string]any{"balance": "0x0", "nonce": "0x1", "code": hexutil.Bytes(c), "storage": map[string]string{}}
 	}
 	b := []byte{0x5f, 0x54, 0x61, byte(k >> 8), byte(k)} // i = sload(0); push k

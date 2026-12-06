@@ -119,9 +119,9 @@ Also the workloads of two older cross-EVM suites, the same way: `ipsilon_*` are 
 `evmbench_*` are the Solidity benchmarks of [ziyadedher/evm-bench](https://github.com/ziyadedher/evm-bench) at
 `994942c07a6716fe6058ef23cef153b3f7b0d66d` (GPL-3.0, sources and license in `cmd/contracts/evm-bench/`), compiled with `solc --optimize`
 by `cmd/contracts/evm-bench/build.sh`, the state after the constructor as the prestate. Its snailtracer needs solc 0.4.26 and is not built.
-`dos_jumpdest_24kb` is vm-bench's own (`go run . dos`): 4000 distinct contracts of 24576 bytes (STOP, then JUMPDESTs, three bytes varied
-per contract for its own code hash), each called once by a hub contract in one block of 10.9M gas, so the block time is code loading and
-jumpdest analysis. Its prestate is 197 MB, so its file holds one copy of the block.
+`dos_jumpdest_24kb` (`go run . dos`) follows the adversarial row of [evmts/guillotine](https://github.com/evmts/guillotine) (all-JUMPDEST code
+of 24576 bytes): 4000 distinct contracts of `PUSH2 t JUMP` and then JUMPDESTs, t = 24575 - i so each has its own code hash, each called once
+by a hub contract in one block, so the block time is code loading and jumpdest analysis. Its prestate is 197 MB, so its file holds one copy of the block.
 Rebuild: `cd cmd/contracts && go run . needlefish ../../blocktests && go run . evm2 ../../blocktests && go run . ipsilon ../../blocktests ipsilon_ && go run . evm-bench ../../blocktests evmbench_ && go run . dos ../../blocktests`,
 then `run/gevm-fixtures.py`.
 
