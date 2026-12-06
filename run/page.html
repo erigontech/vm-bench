@@ -135,6 +135,7 @@ tr.more button{font:inherit;font-size:14px;background:none;border:1px solid var(
   #toc a{display:block;padding:4px 0 4px 10px;border-left:2px solid var(--rule);color:var(--ink-2);text-decoration:none}
   #toc a:hover{color:var(--ink);border-left-color:var(--ink)}
   #toc a.on{color:var(--erigon);border-left-color:var(--erigon);font-weight:600}
+  #toc a.sub{padding-left:22px;font-size:12px}
 }
 </style>
 <body>
@@ -422,7 +423,7 @@ function btSection(px, groups, what) {
   const fileGroups = [...new Set(files.map(f => f.split("/")[0]))].sort((a, b) => (a !== "scenario") - (b !== "scenario") || a.localeCompare(b));
   const table = (t, cs, base) => {
     const bo = base ? cs.filter(c => c !== base && !fixtureSenders(c)) : [];
-    return `<h4>${t}</h4><table><thead><tr><th>file</th>${cs.map(c => `<th>${name(c)}</th>`).join("")}${bo.map(c => `<th>${name(base)}/${name(c)}</th>`).join("")}</tr></thead><tbody>` +
+    return `<h3>${t}</h3><table><thead><tr><th>file</th>${cs.map(c => `<th>${name(c)}</th>`).join("")}${bo.map(c => `<th>${name(base)}/${name(c)}</th>`).join("")}</tr></thead><tbody>` +
       body(fileGroups.flatMap(g => [`<tr class="group"><td colspan="${1 + cs.length + bo.length}">${g}</td></tr>`, ...files.filter(f => f.startsWith(g + "/")).map(f => `<tr><td class="f">${f.slice(g.length + 1)}${layoutTag(f)}</td>` +
         cs.map(c => `<td class="${btGrey(f, c) ? "gas" : ""}" title="${btRun.bt[f]?.[c] ? btRun.bt[f][c].ms + " ms, twin " + btRun.bt[f][c].twin + " ms" : ""}">${fmt(btGgas(f, c), 2)}</td>`).join("") +
         bo.map(c => btGrey(f, c) || btGrey(f, base) ? `<td class="ratio"><span class="n even">–</span></td>` : ratioCell(btGgas(f, base) / btGgas(f, c))).join("") + "</tr>")])) + "</tbody></table>";
@@ -731,9 +732,13 @@ for (const h of document.querySelectorAll("h2, h3")) {
 }
 // Right-side menu: one link per visible section, the one in view highlighted.
 // (built before the fairness badges go into the headings, so menu entries stay short)
-const tocLinks = [...document.querySelectorAll("h2")].filter(h => !h.hidden && h.querySelector(".anchor")).map(h => {
+// Every table gets an indented line under its section: the nearest title above it (a section title itself adds nothing).
+const nearestTitle = t => { for (let e = t; e && e !== document.body; e = e.parentElement) for (let s = e.previousElementSibling; s; s = s.previousElementSibling) { if (/^H[23]$/.test(s.tagName)) return s; const q = s.querySelectorAll?.("h2, h3"); if (q?.length) return q[q.length - 1]; } return null; };
+const tableTitles = new Set([...document.querySelectorAll("table")].filter(t => !t.closest("[hidden]")).map(nearestTitle).filter(h => h?.tagName === "H3"));
+const tocLinks = [...document.querySelectorAll("h2, h3")].filter(h => !h.hidden && h.querySelector(".anchor") && (h.tagName === "H2" || tableTitles.has(h))).map(h => {
   const id = h.querySelector(".anchor").id, a = document.createElement("a");
-  a.href = "#" + id, a.textContent = h.textContent;
+  a.href = "#" + id, a.textContent = h.tagName === "H3" ? h.textContent.split(/[:,]/)[0] : h.textContent;
+  if (h.tagName === "H3") a.className = "sub";
   document.getElementById("toc").append(a);
   return [h, a];
 });
