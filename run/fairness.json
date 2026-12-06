@@ -1,6 +1,7 @@
 {
   "evm": [
-    "evmone takes tx senders from the fixture, erigon, geth and nethermind recover them",
+    "evmone and revme take tx senders from the fixture (their runners cannot recover them), so they get no ratio against erigon; gevm recovers them since 2026-12-06",
+    "geth recovers tx senders on several cores, erigon runs this tier with one exec worker (EXEC3_WORKERS=1): not measured yet",
     "erigon ran commitment v2 before the 2026-11-29 night"
   ],
   "st": [

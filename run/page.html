@@ -380,6 +380,8 @@ function btSection(px, groups, what) {
   const files = Object.keys(btRun.bt).filter(f => groups.includes(f.split("/")[0])).sort();
   // trie-no clients keep state in memory and compute no state root, so they are not peers of a node
   const noTrie = c => c === "revme" || c === "gevm" || c === "erigon-notrie";
+  // evmone and revme take tx senders from the fixture (their runners cannot recover them): shown, but no ratio against erigon
+  const fixtureSenders = c => c === "evmone" || c === "revme";
   const btClients = [...new Set(files.flatMap(f => Object.keys(btRun.bt[f])))].sort((a, b) => (a !== "erigon") - (b !== "erigon") || noTrie(a) - noTrie(b) || a.localeCompare(b));
   const btTool = { geth: "evm blocktest", erigon: "evm blocktest", "erigon-notrie": "evm blocktest, ERIGON_DISCARD_COMMITMENT=true", revme: "revme blockchaintest", revm2: "evm2 replay", nethermind: "nethtest -b", evmone: "evmone test", gevm: "RunBlockchainTestFile" };
   const title = { "sc-": "EEST benchmark scenario", "ct-": "Contract" }[px] || "EEST benchmark instruction";
@@ -408,7 +410,7 @@ function btSection(px, groups, what) {
   // erigon vs a client: per-file ratios on the files both ran cleanly, so a file one of them lost to grey does not move the ratio
   const vsBase = (c, b) => geomean(heroFiles.filter(f => !btGrey(f, c) && !btGrey(f, b)).map(f => btGgas(f, b) / btGgas(f, c)));
   const bars = (t, rs, base) => `<div><h3>${heroFiles.length} ${what} blocks, ${t}, ${btRun.date.slice(0, 10)}, geometric mean Ggas/s</h3><div class="bars">` +
-    rs.map(r => { const k = base && vsBase(r.c, base), show = base && r.c !== base && !isNaN(k); return `<div class="c">${name(r.c)}</div><div class="b ${r.c === base ? "erigon" : ""}"><i style="width:${100 * r.v / max}%"></i></div><div class="v">${fmt(r.v, 2)}</div><div class="r ${show ? cls(k) : ""}">${show ? "×" + fmt(k, 2) : ""}</div>`; }).join("") + "</div></div>";
+    rs.map(r => { const k = base && vsBase(r.c, base), show = base && r.c !== base && !isNaN(k) && !fixtureSenders(r.c); return `<div class="c">${name(r.c)}</div><div class="b ${r.c === base ? "erigon" : ""}"><i style="width:${100 * r.v / max}%"></i></div><div class="v">${fmt(r.v, 2)}</div><div class="r ${show ? cls(k) : ""}">${show ? "×" + fmt(k, 2) : ""}</div>`; }).join("") + "</div></div>";
   document.getElementById(px + "bt-race").innerHTML = ref ? bars("trie-yes", means.filter(r => !noTrie(r.c)), btBase) +
     (means.some(r => noTrie(r.c)) ? bars("trie-no (no state root, not comparable with erigon; ratios are erigon-notrie / client)", means.filter(r => noTrie(r.c)), means.some(r => r.c === "erigon-notrie") && "erigon-notrie") : "") :
     `<p class="note">No hero: fewer than half of erigon's ${heroFiles.length} ${what} blocks are valid (not grey).</p>`;
