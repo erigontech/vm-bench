@@ -192,9 +192,7 @@ func generate(name string, st stateTest, data []byte, key *ecdsa.PrivateKey, sen
 		codeBytes += len(acc.Code)
 	}
 	copies := 8
-	if codeBytes > 1<<20 { // a prestate of megabytes of code would be copied into every test of the file and into the twin's postState
-		copies = 1
-	} else if txs == 1 {
+	if txs == 1 {
 		copies = 16
 	}
 	gen := g.ToBlock()
@@ -202,12 +200,16 @@ func generate(name string, st stateTest, data []byte, key *ecdsa.PrivateKey, sen
 	write(filepath.Join(out, "eest", "contract", name+".json"), t, copies)
 	t["blocks"], t["lastblockhash"] = []any{}, gen.Hash()
 	twin := "eest-twin"
-	if copies == 1 { // a postState copy of a huge prestate would double the twin's parse time: trie clients check the root instead
+	t["postState"] = t["pre"]
+	if codeBytes > 1<<20 { // a postState copy of megabytes of code would double the twin's parse time: trie clients check the root instead
+		delete(t, "postState")
 		t["postStateHash"] = gen.Root()
 		write(filepath.Join(out, twin, "contract", name+".json"), t, copies)
 		twin = "eest-gevm-twin"
+		// clients without a trie check the postState accounts one by one; a twin has no block, so one account checks it
+		sender := strings.ToLower(sender.Hex())
+		t["postState"] = map[string]any{sender: t["pre"].(map[string]any)[sender]}
 	}
-	t["postState"] = t["pre"]
 	delete(t, "postStateHash")
 	write(filepath.Join(out, twin, "contract", name+".json"), t, copies)
 	fmt.Printf("%s: %d tx x %d calls, block gas %d (tx %d), %d copies\n", name, txs, calls, blk.GasUsed(), receipts[0].GasUsed, copies)

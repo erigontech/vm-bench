@@ -123,8 +123,8 @@ by `cmd/contracts/evm-bench/build.sh`, the state after the constructor as the pr
 `dos_jumpdest_24kb` (`go run . dos`) follows the adversarial row of [evmts/guillotine](https://github.com/evmts/guillotine) (all-JUMPDEST code
 of 24576 bytes): 100 distinct contracts of `PUSH2 t JUMP` and then JUMPDESTs, t = 24575 - i so each has its own code hash, called warm round
 robin by a hub contract, about 430000 calls in one block of 97M gas. A client that analyzes a code on every call scans 24 KB per call; one that
-caches the analysis by code hash does not, so the row shows each client's jumpdest-analysis cache. Its prestate holds 2.4 MB of code, so its file
-holds one copy of the block and its twin checks the genesis root.
+caches the analysis by code hash does not, so the row shows each client's jumpdest-analysis cache. Its prestate holds 2.4 MB of code, so its twin
+checks the genesis root, or for clients without a trie one account, not a postState copy of the prestate.
 Rebuild: `cd cmd/contracts && go run . needlefish ../../blocktests && go run . evm2 ../../blocktests && go run . ipsilon ../../blocktests ipsilon_ && go run . evm-bench ../../blocktests evmbench_ && go run . dos ../../blocktests`,
 then `run/gevm-fixtures.py`.
 
