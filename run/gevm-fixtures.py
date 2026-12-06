@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Write blocktests/eest-gevm: the EEST fixtures with an explicit postState from geth's `evm blocktest --dump`.
 gevm and erigon-notrie compute no state root, so they check a postState account by account and ignore postStateHash.
+Transaction "sender" fields are dropped, so gevm recovers senders like erigon does.
 Storage values are written as 32 bytes: erigon's fixture parser takes no odd-length hex. A newer script rebuilds every fixture."""
 import glob, json, os, subprocess, sys
 
@@ -17,6 +18,10 @@ for f in sorted(glob.glob("blocktests/eest/*/*.json")):
         if not d or not d["pass"]:
             sys.exit(f"{f}: geth did not pass {name}")
         t.pop("postStateHash", None)
+        # without "sender" gevm recovers every sender from the signature, as erigon does
+        for b in t.get("blocks", []):
+            for tx in b.get("transactions", []):
+                tx.pop("sender", None)
         t["postState"] = {
             a: {
                 "balance": hex(int(v["balance"])),
