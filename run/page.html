@@ -501,7 +501,7 @@ function nodeSection(id, key, passKey, note) {
   const nc = [...new Set(tests.flatMap(t => Object.keys(res[t])))].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
   const no = nc.filter(c => c !== "erigon");
   const cat = t => t.match(/compute\/([^/]+)\//)?.[1] || "other";
-  const fam = t => t.split("::")[1].replace(/\[.*/, "");
+  const famOf = new Map([...tests, ...Object.keys(cq)].map(t => [t, t.split("::")[1].replace(/\[.*/, "")])), fam = t => famOf.get(t);
   const hc = nc.filter(c => tests.filter(t => res[t][c]).length * 2 >= tests.length);
   const hero = tests.filter(t => cat(t) !== "precompile" && hc.every(c => res[t][c]));
   const pp = (100 * Math.max(...Object.values(run[passKey]).map(r => Math.abs(r - 1)))).toFixed(1);
@@ -511,11 +511,12 @@ function nodeSection(id, key, passKey, note) {
   const ref = means.find(r => r.c === "erigon").v, max = Math.max(...means.map(r => r.v));
   document.getElementById(id + "-race").innerHTML = `<div><h3>${hero.length} instruction and scenario tests, ${run.date.slice(0, 10)}, geometric mean Mgas/s</h3><div class="bars">` +
     means.map(r => { const k = ref / r.v; return `<div class="c">${name(r.c)}</div><div class="b ${r.c === "erigon" ? "erigon" : ""}"><i style="width:${100 * r.v / max}%"></i></div><div class="v">${fmt(r.v)}</div><div class="r ${r.c === "erigon" || stale.length ? "" : cls(k)}">${r.c === "erigon" ? "" : stale.length ? "stale" : "×" + fmt(k, 2)}</div>`; }).join("") + "</div></div>";
-  const ho = hc.filter(c => c !== "erigon"), fams = [...new Set(hero.map(fam))].sort();
-  const fm = (f, c) => geomean(hero.filter(t => fam(t) === f).map(t => res[t][c]));
+  const ho = hc.filter(c => c !== "erigon"), byFam = new Map();
+  for (const t of hero) byFam.has(fam(t)) ? byFam.get(fam(t)).push(t) : byFam.set(fam(t), [t]);
+  const fams = [...byFam.keys()].sort(), fm = new Map(fams.map(f => [f, Object.fromEntries(hc.map(c => [c, geomean(byFam.get(f).map(t => res[t][c]))]))]));
   document.getElementById(id + "-fam").innerHTML = `<table><thead><tr><th>family</th><th>tests</th>${hc.map(c => `<th>${name(c)}</th>`).join("")}${ho.map(c => `<th>e/${name(c)}</th>`).join("")}</tr></thead><tbody>` +
-    body(fams.map(f => `<tr><td class="f" title="${f}">${f.replace(/^test_/, "")}${gcTag(f)}${cvTag(Object.keys(cq).filter(t => fam(t) === f).length)}</td><td class="gas">${hero.filter(t => fam(t) === f).length}</td>` +
-      hc.map(c => `<td>${fmt(fm(f, c))}</td>`).join("") + ho.map(c => rc(fm(f, "erigon") / fm(f, c))).join("") + "</tr>")) + "</tbody></table>";
+    body(fams.map(f => `<tr><td class="f" title="${f}">${f.replace(/^test_/, "")}${gcTag(f)}${cvTag(Object.keys(cq).filter(t => fam(t) === f).length)}</td><td class="gas">${byFam.get(f).length}</td>` +
+      hc.map(c => `<td>${fmt(fm.get(f)[c])}</td>`).join("") + ho.map(c => rc(fm.get(f).erigon / fm.get(f)[c])).join("") + "</tr>")) + "</tbody></table>";
   // Nethermind serves precompile calls that repeat one input from PrecompileCachedCodeInfoRepository; *_uncachable tests vary the input.
   const cached = (t, c) => c === "nethermind" && cat(t) === "precompile" && !t.includes("uncachable");
   const label = t => t.split("::")[1].replace(/fork_\w+-blockchain_test_engine_x-/, "").replace(/-?benchmark-gas-value_\d+M/, "").replace("[]", "");
@@ -525,7 +526,7 @@ function nodeSection(id, key, passKey, note) {
       `<tr><td class="f" title="${t}">${label(t)}${gcTag(fam(t))}</td>` +
       nc.map(c => cached(t, c) ? `<td class="gas" title="${NETH_CACHE}">${fmt(res[t][c] ?? NaN)}*</td>` : `<td>${fmt(res[t][c] ?? NaN)}</td>`).join("") +
       no.map(c => cached(t, c) ? `<td class="gas" title="${NETH_CACHE}">cache</td>` : rc(res[t].erigon / res[t][c])).join("") + "</tr>")])) + "</tbody></table>";
-  return { run, ho, fm, res, label, cached, rc, stale };
+  return { run, ho, res, label, cached, rc, stale };
 }
 nodeSection("node", "node", "nodePass", ({ tests, cq, hero, nv, pp, rows }) => clientNote(
   `Node tier: engine_newPayload Mgas/s on Osaka blocks, BAL off (Osaka blocks carry no block access list). ` +
@@ -703,32 +704,36 @@ const sortCmp = (x, y, dir) => { if (x === null || y === null) return (x === nul
   return dir * (nx && ny ? x - y : nx !== ny ? ny - nx : x.localeCompare(y, "en", { numeric: true })); };
 { const got = ["×0.5", "x", "", "×0.35", "−1.2", "+3%", "10 ms"].map(sortKey).sort((x, y) => sortCmp(x, y, 1));
   console.assert(JSON.stringify(got) === JSON.stringify([-1.2, 0.35, 0.5, 3, 10, "x", null]), "table sort self-check", got); }
+// All header heights are read before any top is written, so the page lays out once, not once per table.
+const stickyTops = [];
 for (const t of document.querySelectorAll("table")) {
   const hr = t.tHead?.rows;
   if (!hr?.length) continue;
-  for (let i = 1; i < hr.length; i++) for (const th of hr[i].cells) th.style.top = [...hr].slice(0, i).reduce((h, r) => h + r.offsetHeight, 0) + "px";
-  [...hr[hr.length - 1].cells].forEach((th, col) => {
-    th.classList.add("sort");
-    th.addEventListener("click", () => {
-      const more = t.querySelector("tr.more button");
-      if (more) more.closest("tr").outerHTML = lazyRows[more.dataset.rest];
-      const dir = th.getAttribute("aria-sort") === "ascending" ? -1 : 1;
-      for (const o of hr[hr.length - 1].cells) o.removeAttribute("aria-sort");
-      th.setAttribute("aria-sort", dir > 0 ? "ascending" : "descending");
-      const cellAt = r => { let c = 0; for (const td of r.cells) { if (c === col || (c < col && c + td.colSpan > col)) return td.colSpan > 1 ? null : td; c += td.colSpan; } return null; };
-      const key = r => sortKey(cellAt(r)?.textContent ?? "");
-      const cmp = (a, b) => sortCmp(key(a), key(b), dir);
-      for (const tb of t.tBodies) {
-        const segs = [[]];
-        for (const r of tb.rows) r.classList.contains("group") ? segs.push([r], []) : segs[segs.length - 1].push(r);
-        const out = segs.flatMap(rs => { if (rs[0]?.classList.contains("group")) return rs;
-          const pin = rs.filter(r => /^geometric mean/.test(r.cells[0]?.textContent.trim()) || r.classList.contains("more"));
-          return [...rs.filter(r => !pin.includes(r)).sort(cmp), ...pin]; });
-        tb.append(...out);
-      }
-    });
-  });
+  for (let i = 1, h = 0; i < hr.length; i++) { h += hr[i - 1].offsetHeight; for (const th of hr[i].cells) stickyTops.push([th, h + "px"]); }
+  for (const th of hr[hr.length - 1].cells) th.classList.add("sort");
 }
+for (const [th, top] of stickyTops) th.style.top = top;
+document.addEventListener("click", e => {
+  const th = e.target.closest?.("th.sort");
+  if (!th) return;
+  const t = th.closest("table"), hr = t.tHead.rows, col = th.cellIndex;
+  const more = t.querySelector("tr.more button");
+  if (more) more.closest("tr").outerHTML = lazyRows[more.dataset.rest];
+  const dir = th.getAttribute("aria-sort") === "ascending" ? -1 : 1;
+  for (const o of hr[hr.length - 1].cells) o.removeAttribute("aria-sort");
+  th.setAttribute("aria-sort", dir > 0 ? "ascending" : "descending");
+  const cellAt = r => { let c = 0; for (const td of r.cells) { if (c === col || (c < col && c + td.colSpan > col)) return td.colSpan > 1 ? null : td; c += td.colSpan; } return null; };
+  const key = r => sortKey(cellAt(r)?.textContent ?? "");
+  const cmp = (a, b) => sortCmp(key(a), key(b), dir);
+  for (const tb of t.tBodies) {
+    const segs = [[]];
+    for (const r of tb.rows) r.classList.contains("group") ? segs.push([r], []) : segs[segs.length - 1].push(r);
+    const out = segs.flatMap(rs => { if (rs[0]?.classList.contains("group")) return rs;
+      const pin = rs.filter(r => /^geometric mean/.test(r.cells[0]?.textContent.trim()) || r.classList.contains("more"));
+      return [...rs.filter(r => !pin.includes(r)).sort(cmp), ...pin]; });
+    tb.append(...out);
+  }
+});
 
 // Every table but the client tables folds.
 for (const t of document.querySelectorAll("table:not(.cl)")) {
@@ -759,16 +764,22 @@ const tocLinks = [...document.querySelectorAll("h2, h3")].filter(h => !h.hidden 
   document.getElementById("toc").append(a);
   return [h, a];
 });
+// One read pass per frame at most, and a class write only when the highlighted section changes.
+let tocCur, tocQueued = false;
 const markToc = () => {
+  tocQueued = false;
   let cur = tocLinks[0];
   for (const t of tocLinks) if (t[0].getBoundingClientRect().top < 120) cur = t;
-  for (const t of tocLinks) t[1].classList.toggle("on", t === cur);
+  if (cur === tocCur) return;
+  tocCur?.[1].classList.remove("on");
+  cur?.[1].classList.add("on");
+  tocCur = cur;
 };
 { const v = btRun?.versions || {};
   document.getElementById("meth").innerHTML = `<p>The seven points of <a href="https://github.com/evmts/benchmark-methodology/blob/main/METHODOLOGY.md">evmts/benchmark-methodology</a>, one line each: what this page does.</p>` +
     (data.fairness.methodology || []).map(l => `<p>${esc(l)}</p>`).join("") + (v["host-cpu"] ? `<p>EVM blocks host: ${esc(v["host-cpu"])}, ${esc(v["host-ram"])} RAM, Linux ${esc(v["host-kernel"])}.</p>` : ""); }
 for (const h of document.querySelectorAll("[data-fair]")) h.insertAdjacentHTML("beforeend", fairBadge(h.dataset.fair));
-addEventListener("scroll", markToc, { passive: true });
+addEventListener("scroll", () => { if (!tocQueued) { tocQueued = true; requestAnimationFrame(markToc); } }, { passive: true });
 markToc();
 // Slugs of renamed headings, so links shared before the rename still land.
 const oldSlugs = { "evm-eest-benchmark-blocks": "eest-benchmark-scenario", "node-newpayload-mgas-s": "newpayload-bal-off", "node-bal-off-newpayload-mgas-s": "newpayload-bal-off", "node-bal-on-newpayload-mgas-s": "newpayload-bal-on" };
