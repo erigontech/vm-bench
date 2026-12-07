@@ -8,7 +8,7 @@ Cross-client EVM and node benchmarks for erigon: where erigon is slower than oth
 ```
 tier                what is timed                                         clients                          how to run
 EVM blocks          EEST tests-benchmark@v0.0.9 150M blocks through each  erigon geth nethermind evmone    run/all.sh (nightly, run/nightly.sh)
-                    client's blockchain-test tool, minus a no-block twin  revm revm2 gevm
+                    client's blockchain-test tool, minus an empty-block twin revm revm2 gevm
 EVM per sub-test    one 150M block per EEST sub-test, erigon builds       erigon builds, nethermind        run/subtests.sh, see "Per sub-test"
                     against each other
 Node                benchmarkoor engine_newPayload Mgas/s, small state    erigon reth nethermind geth      run/node.sh, see "Node tier"
@@ -79,12 +79,16 @@ Why it is fair:
 - The unit is big. A file is eight copies of one 150M-gas block from `tests-benchmark@v0.0.9`, run one after another in one
   process; setup is O(pre-state), execution is O(gas). A state-test harness fails on exactly this: a 50k-gas transaction
   against 50 ms of harness.
-- Setup is subtracted, not estimated. Every file has a twin with the same genesis and no blocks; Mgas/s = gas /
-  (T(file) − T(twin)), best of REPEAT runs. The twin time is kept in the CSV so the harness cost of each client stays
+- Setup is subtracted, not estimated. Every file has a twin with the same genesis and one empty block (no
+  transactions, the first block's environment); Mgas/s = gas / (T(file) − T(twin)), best of REPEAT runs. The empty block
+  makes the twin pay each client's fixed cost of importing a block (header checks, system calls, root, fork choice),
+  which a twin with no block skipped: for erigon about 1.4 ms per test, 8 tests per file. The twin time is kept in the CSV so the harness cost of each client stays
   visible. A result is grey when the twin is more than 30% of the run or the net time is under 100 ms.
 - nethtest's dotnet start-up is ~3 s, so nethermind runs the file and the twin as the second input of one process,
-  after a pass of the file: ms = T(file, file), twin = T(file, twin). Start-up and JIT warm-up cancel, so nethermind is
-  the one client measured warm; its cells are grey only under 100 ms net.
+  after a pass of one fixed unrelated block W (contract/fibonacci; contract/factorial for the fibonacci file):
+  ms = T(W, file), twin = T(W, twin). Start-up and JIT warm-up cancel. W shares no code, txs or keys with the timed
+  block, so nethermind's sender, code and keccak caches, which live for the whole process, never replay it. Its cells
+  are grey only under 100 ms net.
 - Everyone does the same work: parse the fixture, execute the block, compute the state root, check it. Runners that
   would execute a file's tests in parallel (nethtest, revme) see one block at a time; nethermind's BAL parallel
   execution is off.
@@ -94,7 +98,7 @@ What the groups mean: `instruction` and `scenario` are the EVM comparison. `prec
 and geth and nethermind serve repeated precompile calls from a result cache, so that group compares caches, not
 precompiles; it is shown but kept out of the hero.
 
-`run/eest-select.py <fixtures dir> 150M 8` builds `blocktests/eest/` and the twins from the tarball
+`run/eest-select.py <fixtures dir> 150M 8`, then `run/eest-twin-empty.py` (geth's `evm` on PATH), builds `blocktests/eest/` and the twins from the tarball
 (`fixtures_benchmark.tar.gz` of the execution-specs release `tests-benchmark@v0.0.9`, the version erigon's CI pins, sha256
 `5aee5d1bf7430d5b6ca5b48269dd2a1fb0f9df39ac1e980bac9fc56ad403b8c7`);
 `run/blocktest.sh <client>` prints `file,client,gas,ms,twin_ms`; `run/all.sh` includes it when `blocktests/eest/`
@@ -124,9 +128,9 @@ by `cmd/contracts/evm-bench/build.sh`, the state after the constructor as the pr
 of 24576 bytes): 100 distinct contracts of `PUSH2 t JUMP` and then JUMPDESTs, t = 24575 - i so each has its own code hash, called warm round
 robin by a hub contract, about 430000 calls in one block of 97M gas. A client that analyzes a code on every call scans 24 KB per call; one that
 caches the analysis by code hash does not, so the row shows each client's jumpdest-analysis cache. Its prestate holds 2.4 MB of code, so its twin
-checks the genesis root, or for clients without a trie one account, not a postState copy of the prestate.
+checks the root after its empty block, or for clients without a trie one account, not a postState copy of the prestate.
 Rebuild: `cd cmd/contracts && go run . needlefish ../../blocktests && go run . evm2 ../../blocktests && go run . ipsilon ../../blocktests ipsilon_ && go run . evm-bench ../../blocktests evmbench_ && go run . dos ../../blocktests`,
-then `run/gevm-fixtures.py`.
+then `run/gevm-fixtures.py` and `run/eest-twin-empty.py`.
 
 ## Per sub-test
 

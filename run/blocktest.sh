@@ -7,7 +7,8 @@
 # peak RSS = the largest over the file's runs, from wait4 via GNU time)
 # erigon arms also print <arm>-exec: the same runs minus erigon's own flush+commit (its "Timings: Forkchoice" log line), which
 # writes the state to its database; the other runners keep state in memory and write none.
-# nethermind: file and twin each run second in one nethtest process, after a pass of the file, so dotnet start-up and JIT warm-up cancel.
+# nethermind: file and twin each run second in one nethtest process, after a pass of one fixed unrelated block (NETH_WARM), so dotnet
+# start-up and JIT warm-up cancel; warming on the timed block itself would replay its precompile and code caches.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 client=$1
@@ -29,6 +30,7 @@ case $client in
 esac
 rss=$(mktemp) log=$(mktemp); trap 'rm -f -- "$rss" "$log"' EXIT
 cmd=(/usr/bin/time -f %M -o "$rss" taskset -c "${BT_CPU:-3}" "${cmd[@]}")
+NETH_WARM=blocktests/eest/contract/fibonacci.json NETH_WARM2=blocktests/eest/contract/factorial.json
 now() { perl -MTime::HiRes=time -e 'printf "%.0f", time * 1e3'; }
 # erigon arms print their FAIL lines to stderr (fd 3); evm blocktest exits 1 on a failed test
 exec 3>&2
@@ -44,7 +46,7 @@ best() { local b= f= m=0 r x= d; for _ in $(seq "${REPEAT:-3}"); do : > "$log"; 
 for f in blocktests/eest/*/${FILTER:-*}.json; do
 	name=${f#blocktests/eest/}; name=${name%.json}
 	gas=$(python3 -c 'import json,sys; print(sum(int(b["blockHeader"]["gasUsed"],16) for t in json.load(open(sys.argv[1])).values() for b in t["blocks"]))' "$f")
-	warm=; [ "$client" = nethermind ] && warm=$f
+	warm=; [ "$client" = nethermind ] && { warm=$NETH_WARM; [ "$f" = "$warm" ] && warm=$NETH_WARM2; }
 	[ "$client" = gevm ] && grep -qx "$name" run/gevm-skip.txt && continue
 	src=$f tw=blocktests/eest-twin/$name.json
 	case $client in gevm|erigon-notrie) src=blocktests/eest-gevm/$name.json; [ -e "$src" ] || continue
