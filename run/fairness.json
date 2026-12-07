@@ -1,7 +1,9 @@
 {
   "evm": [
     "evmone and revme take tx senders from the fixture (their runners cannot recover them), so they get no ratio against erigon; gevm recovers them since 2026-12-06",
-    "erigon ran commitment v2 before the 2026-11-29 night"
+    "erigon ran commitment v2 before the 2026-11-29 night",
+    "erigon's time on a contract file includes its end-of-test commit and flush of the state and indexes; the other runners have none. Share of erigon's test-block time on 2026-12-07 (main a8fd55ade9, one pinned core, 3 runs): evmbench_mint 34% (exec only 422 of 642 ms), evmbench_transfer 33% (462 of 686 ms), erc20_transfer 32% (477 of 698 ms), evmbench_approval_transfer 31% (195 of 283 ms), evmbench_ten_thousand_hashes 2.9% (347 of 357 ms)",
+    "counter: erigon's commit and flush is 0.8% of its test-block time (6 of 715 ms on 2026-12-07), under 2%"
   ],
   "st": [
     "erigon ran commitment v2 before the 2026-11-29 night",
