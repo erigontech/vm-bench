@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# erigon's EVM through bench_test.go; ns per transaction, execution only.
+# erigon's EVM through bench_test.go; ns per transaction, execution and finalize, one cold iteration per count, best of REPEAT.
 # ERIGON=<git ref or local checkout> measures that erigon instead of go.mod's; the column is erigon-<ref>.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -18,7 +18,7 @@ if [ -n "${ERIGON:-}" ]; then
 	modflag=(-modfile="$mod")
 	client=erigon-${ERIGON##*/}
 fi
-go test "${modflag[@]}" -run '^$' -bench "BenchmarkFixtures/${FILTER:-}" -count="${REPEAT:-3}" |
+go test "${modflag[@]}" -run '^$' -bench "BenchmarkFixtures/${FILTER:-}" -benchtime=1x -count="${REPEAT:-3}" |
 	awk '/^BenchmarkFixtures\// { name = $1; sub(/^BenchmarkFixtures\//, "", name); sub(/-[0-9]+$/, "", name) }
 	     /ns\/op/ { for (i = 2; i <= NF; i++) if ($i == "ns/op") t = $(i - 1); if (!(name in ns) || t < ns[name]) ns[name] = t }
 	     END { for (f in ns) print f "," client "," ns[f] }' client="$client"

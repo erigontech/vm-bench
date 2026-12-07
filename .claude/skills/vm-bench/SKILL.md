@@ -20,9 +20,11 @@ node BAL-on   same on Amsterdam blocks with a BAL                + besu, nimbus 
 RPC           eth_call per fixture                               erigon (+ reth)                      run/calls.sh -> calls.csv
 ```
 
-The older state-test runners (`run/<client>.sh`, `fixtures/`, `history/<t>/<client>.csv`) stay for erigon-vs-revm only:
-geth's `--bench` rebuilds the pre-state per iteration and evmone/nethtest are process wall time, so their columns are
-marked `*` and must never be quoted as an EVM comparison.
+The older state-test runners (`run/<client>.sh`, `fixtures/`, `history/<t>/<client>.csv`) are not on the page and stay
+for erigon-vs-revm only. Both time one cold execution of the transaction plus applying it to its state, best of
+REPEAT: no pre-state build, sender recovery, state root, logs hash, post-state check or JSON load. geth's `--bench`
+rebuilds the pre-state and computes two state roots per iteration, and evmone/nethtest are process wall time, so
+`run/compare.py` marks their columns `*` with no ratio; never quote them as an EVM comparison.
 
 ## Rules that keep the numbers fair
 

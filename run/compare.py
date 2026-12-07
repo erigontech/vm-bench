@@ -22,11 +22,15 @@ def mgas(fixture, client):
     gas = int(next(iter(json.load(open(root / "fixtures" / (fixture + ".json"))).values()))["_info"]["gasUsed"], 16)
     return gas / ns[fixture][client] * 1e3
 
-short = lambda c: {"revme": "revm", "nethermind": "neth"}.get(c, c)
+# Only erigon and revme time the same work (one cold execution of the transaction, applied to a pre-state built before the timer). The others
+# get a * and no ratio: geth's --bench rebuilds the pre-state and computes two state roots per iteration, evmone and
+# nethtest have no timer (process wall time with JSON load, pre-state build and post-state check).
+UNLIKE = {"geth", "evmone", "nethermind"}
+short = lambda c: {"revme": "revm", "nethermind": "neth"}.get(c, c) + ("*" if c in UNLIKE else "")
 width = max(map(len, ns)) + 2
 print("fixture".ljust(width) + "".join(f"{short(c):>12}" for c in clients) + "".join(f"{'e/' + short(c):>14}" for c in clients if c != base))
 for fixture in sorted(ns):
     row = {c: mgas(fixture, c) for c in clients if c in ns[fixture]}
     cells = "".join(f"{row[c]:>12.1f}" if c in row else f"{'-':>12}" for c in clients)
-    ratios = "".join(f"{row[base] / row[c]:>14.2f}" if c in row and base in row else f"{'-':>14}" for c in clients if c != base)
+    ratios = "".join(f"{row[base] / row[c]:>14.2f}" if c in row and base in row and c not in UNLIKE else f"{'-':>14}" for c in clients if c != base)
     print(fixture.ljust(width) + cells + ratios)
