@@ -111,7 +111,7 @@ After any change to `run/page.html` or a snapshot:
 
 ```
 run/history.py
-node -e 'const fs=require("fs");const h=fs.readFileSync("docs/index.html","utf8");const m=h.match(/<script>([\s\S]*)<\/script>/);const document={getElementById:()=>({set innerHTML(v){},set textContent(v){},addEventListener(){},set hidden(v){},scrollIntoView(){},getBoundingClientRect:()=>({top:0})}),querySelectorAll:()=>[],querySelector:()=>({classList:{add(){}}}),documentElement:{},addEventListener(){}};globalThis.document=document;globalThis.addEventListener=()=>{};globalThis.getComputedStyle=()=>({getPropertyValue:()=>"#000"});eval(m[1]);console.log("JS OK")'
+node -e 'const fs=require("fs");const h=fs.readFileSync("docs/index.html","utf8");const m=h.match(/<script>([\s\S]*)<\/script>/);const document={getElementById:()=>({set innerHTML(v){},set textContent(v){},addEventListener(){},set hidden(v){},scrollIntoView(){},getBoundingClientRect:()=>({top:0})}),querySelectorAll:()=>[],querySelector:()=>({classList:{add(){}}}),documentElement:{},addEventListener(){}};globalThis.document=document;globalThis.addEventListener=()=>{};globalThis.IntersectionObserver=class{observe(){}};globalThis.getComputedStyle=()=>({getPropertyValue:()=>"#000"});eval(m[1]);console.log("JS OK")'
 ```
 
 One JS error blanks the whole page, so never push `docs/` without the `JS OK` line. Screenshot with headless Chrome

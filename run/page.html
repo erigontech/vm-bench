@@ -65,7 +65,7 @@ a{color:inherit}
 .build{margin:4px 0 8px;font-size:13px}.build b{color:#c2410c}
 
 /* fixture table */
-.wrap{margin-top:14px;overflow:auto;max-height:calc(100vh - 24px);scrollbar-width:thin;padding-bottom:6px}
+.wrap{margin-top:14px;overflow:auto;max-height:calc(100vh - 24px);scrollbar-width:thin;padding-bottom:6px;content-visibility:auto;contain-intrinsic-size:auto 600px}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th{font-weight:500;color:var(--ink-2);text-align:right;padding:6px 6px 8px;border-bottom:1px solid var(--ink);background:var(--paper);white-space:nowrap}
 thead th{position:sticky;top:0;z-index:2}
@@ -243,12 +243,18 @@ const short = d => d.slice(5, 10);
 const LAZY = 50, lazyRows = [];
 const body = rows => rows.length <= LAZY ? rows.join("") :
   rows.slice(0, LAZY).join("") + `<tr class="more" data-n="${rows.length}"><td colspan="99"><button data-rest="${lazyRows.push(rows.slice(LAZY).join("")) - 1}">show all ${rows.length} rows</button></td></tr>`;
+const showAll = b => { b.closest("tr").outerHTML = lazyRows[b.dataset.rest]; lazyRows[b.dataset.rest] = null; };
+// A table below the top section stays a string until it nears the viewport, so a phone holds only the tables it has shown.
+const lazyTables = [];
+const rowsOf = t => +(t.match(/<tr class="more" data-n="(\d+)"/)?.[1] ?? (t.split("<tbody>")[1] ?? "").split("</tbody>")[0].split(/<tr[ >]/).length - 1);
+const lazy = h => h.replace(/<table[\s\S]*?<\/table>/g, t => { const n = rowsOf(t);
+  return `<div class="lazy" data-i="${lazyTables.push(t) - 1}" data-rows="${n}" style="height:${40 + 27 * Math.min(n, LAZY)}px"></div>`; });
 const reveal = id => { for (let d = document.getElementById(id); d; d = d.parentElement?.closest("details")) d.open = true; };
 document.addEventListener("click", e => {
   const j = e.target.closest('a[href^="#j-"]');
   if (j) reveal(j.getAttribute("href").slice(1));
   const b = e.target.closest("tr.more button");
-  if (b) { b.closest("tr").outerHTML = lazyRows[b.dataset.rest]; return; }
+  if (b) { showAll(b); return; }
   const t = e.target.closest("[title]"), tip = document.getElementById("tip");
   if (!matchMedia("(hover: none)").matches || !t) { tip.hidden = true; return; }
   tip.textContent = t.title; tip.hidden = false;
@@ -426,14 +432,14 @@ function btSection(px, groups, what) {
     `<p class="note">No hero: fewer than half of erigon's ${heroFiles.length} ${what} blocks are valid (not grey).</p>`;
   const firstG = (f, c) => { const x = btRun.bt[f]?.[c]; return x && x.first > x.firstTwin ? x.gas / (x.first - x.firstTwin) / 1e6 : NaN; };
   const rss = c => heroFiles.map(f => btRun.bt[f]?.[c]?.rss).filter(x => x > 0).sort((a, b) => a - b);
-  document.getElementById(px + "bt-first").innerHTML = !means.some(r => rss(r.c).length) ? "" : `<h3>first run and peak memory, same ${what} blocks</h3><table><thead><tr><th>client</th><th>best of 3 Ggas/s</th><th>first run Ggas/s</th><th>first / best</th><th>peak RSS MB, median</th><th>max</th></tr></thead><tbody>` +
+  document.getElementById(px + "bt-first").innerHTML = lazy(!means.some(r => rss(r.c).length) ? "" : `<h3>first run and peak memory, same ${what} blocks</h3><table><thead><tr><th>client</th><th>best of 3 Ggas/s</th><th>first run Ggas/s</th><th>first / best</th><th>peak RSS MB, median</th><th>max</th></tr></thead><tbody>` +
     means.map(r => { const b = r.v, fr = r.c === "nethermind" ? NaN : geomean(heroFiles.filter(f => !btGrey(f, r.c)).map(f => firstG(f, r.c))), m = rss(r.c);
       return `<tr><td>${name(r.c)}</td><td>${fmt(b, 2)}</td><td>${fmt(fr, 2)}</td><td>${fmt(fr / b, 2)}</td><td>${m.length ? fmt(m[m.length >> 1] / 1024, 0) : "–"}</td><td>${m.length ? fmt(m[m.length - 1] / 1024, 0) : "–"}</td></tr>`; }).join("") +
-    `</tbody></table><p class="note">First run = the first process on the file and on its twin, before that file's repeats. nethermind is measured after a warm-up pass (above), so it has no first-run cell. Peak RSS = the largest resident set of the file's runs, from wait4 (GNU time %M) outside the client.</p>`;
+    `</tbody></table><p class="note">First run = the first process on the file and on its twin, before that file's repeats. nethermind is measured after a warm-up pass (above), so it has no first-run cell. Peak RSS = the largest resident set of the file's runs, from wait4 (GNU time %M) outside the client.</p>`);
   const vg = heroFiles.filter(f => btRun.bt[f]?.[btBaseNoTrie] && btRun.bt[f]?.gevm).map(f => ({ f, a: btGgas(f, btBaseNoTrie), b: btGgas(f, "gevm"), grey: btGrey(f, btBaseNoTrie) || btGrey(f, "gevm") }))
     .sort((x, y) => x.grey - y.grey || x.a / x.b - y.a / y.b);
-  document.getElementById(px + "bt-gevm").innerHTML = vg.length ? `<h3>${btBaseNoTrie} vs gevm per ${what} test: execution only, gevm keeps state in memory, builds no receipts and checks no header, so no ratio</h3><table><thead><tr><th>file</th><th>${btBaseNoTrie} Ggas/s</th><th>gevm Ggas/s</th></tr></thead><tbody>` +
-    body(vg.map(r => `<tr><td class="f">${r.f}${layoutTag(r.f)}</td><td class="${r.grey ? "gas" : ""}">${fmt(r.a, 2)}</td><td class="${r.grey ? "gas" : ""}">${fmt(r.b, 2)}</td></tr>`)) + "</tbody></table>" : "";
+  document.getElementById(px + "bt-gevm").innerHTML = lazy(vg.length ? `<h3>${btBaseNoTrie} vs gevm per ${what} test: execution only, gevm keeps state in memory, builds no receipts and checks no header, so no ratio</h3><table><thead><tr><th>file</th><th>${btBaseNoTrie} Ggas/s</th><th>gevm Ggas/s</th></tr></thead><tbody>` +
+    body(vg.map(r => `<tr><td class="f">${r.f}${layoutTag(r.f)}</td><td class="${r.grey ? "gas" : ""}">${fmt(r.a, 2)}</td><td class="${r.grey ? "gas" : ""}">${fmt(r.b, 2)}</td></tr>`)) + "</tbody></table>" : "");
   // one table per group, each against the erigon arm that does the same work: trie-yes against erigon, trie-no against erigon-notrie
   const fileGroups = [...new Set(files.map(f => f.split("/")[0]))].sort((a, b) => (a !== "scenario") - (b !== "scenario") || a.localeCompare(b));
   const table = (t, cs, base) => {
@@ -443,8 +449,8 @@ function btSection(px, groups, what) {
         cs.map(c => `<td class="${btGrey(f, c) ? "gas" : ""}" title="${btRun.bt[f]?.[c] ? btRun.bt[f][c].ms + " ms, twin " + btRun.bt[f][c].twin + " ms" + (btRun.versions[c + "-build"] ? "; " + btRun.versions[c + "-build"] : "") + (btRun.bt[f][c].rss ? `; first run ${btRun.bt[f][c].first} ms, twin ${btRun.bt[f][c].firstTwin} ms; peak RSS ${Math.round(btRun.bt[f][c].rss / 1024)} MB` : "") : ""}">${fmt(btGgas(f, c), 2)}</td>`).join("") +
         bo.map(c => btGrey(f, c) || btGrey(f, base) ? `<td class="ratio"><span class="n even">–</span></td>` : ratioCell(btGgas(f, base) / btGgas(f, c))).join("") + "</tr>")])) + "</tbody></table>";
   };
-  document.getElementById(px + "bt").innerHTML = table(`trie-yes: computes the state root; ratios are ${btBase} / client`, btClients.filter(c => !noTrie(c)), btBase) +
-    (btClients.some(noTrie) ? table(`trie-no: no state root; ratios are ${btBaseNoTrie} / client`, btClients.filter(noTrie), btBaseNoTrie) : "");
+  document.getElementById(px + "bt").innerHTML = lazy(table(`trie-yes: computes the state root; ratios are ${btBase} / client`, btClients.filter(c => !noTrie(c)), btBase) +
+    (btClients.some(noTrie) ? table(`trie-no: no state root; ratios are ${btBaseNoTrie} / client`, btClients.filter(noTrie), btBaseNoTrie) : ""));
 }
 if (btRun) { btSection("sc-", ["scenario"], "scenario"); btSection("in-", ["instruction", "precompile"], "instruction"); if (Object.keys(btRun.bt).some(f => f.startsWith("contract/"))) btSection("ct-", ["contract"], "contract"); }
 
@@ -477,10 +483,10 @@ function stSection(px, groups) {
     `One 150M block per process, Ggas/s = gas / (wall time − the same file with no blocks), best of 3, one exec worker, builds interleaved per sub-test. ` +
     `Red rows: ${[...rest.length ? [`a newer build is more than ${pct}% slower than ${lb(base)}`] : [], ...peers.length ? [`${lb(topx)} is under ×${BAD} of ${peerNames}`] : []].join(", or ")}. Grey = under 20 ms net, too short for a wall clock.</p>`;
   const cols = [...arms.map(a => `<th>${esc(nm(a))}</th>`), ...rest.map(a => `<th>${esc(nm(a))}/${esc(nm(base))}</th>`), ...peers.length ? [`<th>e/${peers.map(nm).join("+")}</th>`] : []].join("");
-  document.getElementById(px + "st").innerHTML = `<table><thead><tr><th>file</th><th>sub-test</th>${cols}</tr></thead><tbody>` +
+  document.getElementById(px + "st").innerHTML = lazy(`<table><thead><tr><th>file</th><th>sub-test</th>${cols}</tr></thead><tbody>` +
     body([...reg, ...bad.filter(r => !reg.includes(r)), ...rows.filter(r => !reg.includes(r) && !bad.includes(r))].map(r => `<tr${r.worst < REG || r.vsBest < BAD ? ' class="flag"' : ""}><td class="f">${esc(r.f)}${layoutTag(r.f)}</td><td class="f s" title="${esc(r.s)}">${esc(r.s)}</td>` +
       arms.map(a => `<td class="${isNaN(r.v[a]) ? "gas" : ""}" title="${r.x[a] ? r.x[a].ms + " ms, twin " + r.x[a].twin + " ms" : ""}">${fmt(r.v[a], 2)}</td>`).join("") +
-      rest.map(a => ratioCell(r.v[a] / r.v[base])).join("") + (peers.length ? ratioCell(r.vsBest) : "") + "</tr>")) + "</tbody></table>";
+      rest.map(a => ratioCell(r.v[a] / r.v[base])).join("") + (peers.length ? ratioCell(r.vsBest) : "") + "</tr>")) + "</tbody></table>");
 }
 if (stRun) { stSection("sc-", ["scenario"]); stSection("in-", ["instruction", "precompile"]); }
 
@@ -514,18 +520,18 @@ function nodeSection(id, key, passKey, note) {
   const ho = hc.filter(c => c !== "erigon"), byFam = new Map();
   for (const t of hero) byFam.has(fam(t)) ? byFam.get(fam(t)).push(t) : byFam.set(fam(t), [t]);
   const fams = [...byFam.keys()].sort(), fm = new Map(fams.map(f => [f, Object.fromEntries(hc.map(c => [c, geomean(byFam.get(f).map(t => res[t][c]))]))]));
-  document.getElementById(id + "-fam").innerHTML = `<table><thead><tr><th>family</th><th>tests</th>${hc.map(c => `<th>${name(c)}</th>`).join("")}${ho.map(c => `<th>e/${name(c)}</th>`).join("")}</tr></thead><tbody>` +
+  document.getElementById(id + "-fam").innerHTML = lazy(`<table><thead><tr><th>family</th><th>tests</th>${hc.map(c => `<th>${name(c)}</th>`).join("")}${ho.map(c => `<th>e/${name(c)}</th>`).join("")}</tr></thead><tbody>` +
     body(fams.map(f => `<tr><td class="f" title="${f}">${f.replace(/^test_/, "")}${gcTag(f)}${cvTag(Object.keys(cq).filter(t => fam(t) === f).length)}</td><td class="gas">${byFam.get(f).length}</td>` +
-      hc.map(c => `<td>${fmt(fm.get(f)[c])}</td>`).join("") + ho.map(c => rc(fm.get(f).erigon / fm.get(f)[c])).join("") + "</tr>")) + "</tbody></table>";
+      hc.map(c => `<td>${fmt(fm.get(f)[c])}</td>`).join("") + ho.map(c => rc(fm.get(f).erigon / fm.get(f)[c])).join("") + "</tr>")) + "</tbody></table>");
   // Nethermind serves precompile calls that repeat one input from PrecompileCachedCodeInfoRepository; *_uncachable tests vary the input.
   const cached = (t, c) => c === "nethermind" && cat(t) === "precompile" && !t.includes("uncachable");
   const label = t => t.split("::")[1].replace(/fork_\w+-blockchain_test_engine_x-/, "").replace(/-?benchmark-gas-value_\d+M/, "").replace("[]", "");
-  document.getElementById(id).innerHTML = `<table><thead><tr><th>test</th>${nc.map(c => `<th>${name(c)}</th>`).join("")}${no.map(c => `<th>e/${name(c)}</th>`).join("")}</tr></thead><tbody>` +
+  document.getElementById(id).innerHTML = lazy(`<table><thead><tr><th>test</th>${nc.map(c => `<th>${name(c)}</th>`).join("")}${no.map(c => `<th>e/${name(c)}</th>`).join("")}</tr></thead><tbody>` +
     body([...new Set(tests.map(cat))].flatMap(g => [`<tr class="group"><td colspan="${1 + nc.length + no.length}">${g}</td></tr>`, ...[...tests, ...Object.keys(cq)].filter(t => cat(t) === g).sort().map(t => cq[t] ?
       `<tr><td class="f" title="${t}">${label(t)}${cvTag()}</td>` + nc.map(c => `<td class="gas" title="${CV}">${fmt(cq[t][c] ?? NaN)}</td>`).join("") + no.map(() => `<td class="gas" title="${CV}">–</td>`).join("") + "</tr>" :
       `<tr><td class="f" title="${t}">${label(t)}${gcTag(fam(t))}</td>` +
       nc.map(c => cached(t, c) ? `<td class="gas" title="${NETH_CACHE}">${fmt(res[t][c] ?? NaN)}*</td>` : `<td>${fmt(res[t][c] ?? NaN)}</td>`).join("") +
-      no.map(c => cached(t, c) ? `<td class="gas" title="${NETH_CACHE}">cache</td>` : rc(res[t].erigon / res[t][c])).join("") + "</tr>")])) + "</tbody></table>";
+      no.map(c => cached(t, c) ? `<td class="gas" title="${NETH_CACHE}">cache</td>` : rc(res[t].erigon / res[t][c])).join("") + "</tr>")])) + "</tbody></table>");
   return { run, ho, res, label, cached, rc, stale };
 }
 nodeSection("node", "node", "nodePass", ({ tests, cq, hero, nv, pp, rows }) => clientNote(
@@ -664,11 +670,11 @@ if (callRuns.length) {
   const unit = (v, d, u) => isNaN(v) ? "–" : `${fmt(v, d)} ${u}`, dash = `<td class="gas" title="different work: the clients executed different gas">–</td>`;
   const tot = { e: geomean(rows.map(x => x.e)), em: geomean(rows.map(x => x.em)), rm: geomean(rows.map(x => x.rm)), xm: geomean(rows.map(x => x.xm)), ov: geomean(rows.map(x => x.ov)), n: geomean(rows.map(x => x.n)), er: geomean(rows.map(x => x.er)), r: geomean(rows.map(x => x.r)) };
   const byF = Object.fromEntries(rows.map(x => [x.f, x])), oldest = Math.min(...rows.map(x => data.callFixtures[x.f]));
-  document.getElementById(px).innerHTML = `<div class="wrap"><table><thead><tr><th>transaction</th><th>erigon rps</th><th>erigon Mgas/s</th><th>exec (Mgas/s)</th><th>overhead (µs)</th><th>over goal (µs)</th><th>reth rps</th><th>reth Mgas/s</th><th>e/r</th>${nr ? "<th>neth rps (different block, no ratio)</th>" : ""}</tr></thead><tbody>` +
+  document.getElementById(px).innerHTML = lazy(`<div class="wrap"><table><thead><tr><th>transaction</th><th>erigon rps</th><th>erigon Mgas/s</th><th>exec (Mgas/s)</th><th>overhead (µs)</th><th>over goal (µs)</th><th>reth rps</th><th>reth Mgas/s</th><th>e/r</th>${nr ? "<th>neth rps (different block, no ratio)</th>" : ""}</tr></thead><tbody>` +
     Object.keys({ ...data.callFixtures, ...cr.calls }).sort((a, b) => a.localeCompare(b, "en", { numeric: true })).map(f => { const x = byF[f];
       return x ? `<tr><td class="f" title="${x.f}">${x.f}${x.latest ? ` <span class="gas">at latest</span>` : ""}</td><td>${fmt(x.e, 0)}</td><td>${fmt(x.em, 0)}</td><td class="${x.xm < 1000 ? "down" : ""}">${unit(x.xm, 0, "Mgas/s")}</td><td class="${x.ov > 20 ? "down" : ""}">${unit(x.ov, 0, "µs")}</td><td>${unit(x.og, 0, "µs")}</td><td>${fmt(x.r, 0)}</td><td>${fmt(x.rm, 0)}</td>${isNaN(x.er) ? (x.r ? dash : `<td class="gas">–</td>`) : ratioCell(x.er)}${nr ? `<td>${fmt(x.n, 0)}</td>` : ""}</tr>`
         : `<tr><td class="f" title="${f}">${f}</td><td class="gas" colspan="${nr ? 9 : 8}">${data.callFixtures[f] < oldest ? "no state on this node" : "call fails on this node"}</td></tr>`; }).join("") +
-    `<tr><td><b>geometric mean, ${rows.length}</b></td><td><b>${fmt(tot.e, 0)}</b></td><td><b>${fmt(tot.em, 0)}</b></td><td><b>${unit(tot.xm, 0, "Mgas/s")}</b></td><td><b>${unit(tot.ov, 0, "µs")}</b></td><td></td><td><b>${fmt(tot.r, 0)}</b></td><td><b>${fmt(tot.rm, 0)}</b></td>${isNaN(tot.er) ? "<td></td>" : ratioCell(tot.er)}${nr ? `<td><b>${fmt(tot.n, 0)}</b></td>` : ""}</tr></tbody></table></div>`;
+    `<tr><td><b>geometric mean, ${rows.length}</b></td><td><b>${fmt(tot.e, 0)}</b></td><td><b>${fmt(tot.em, 0)}</b></td><td><b>${unit(tot.xm, 0, "Mgas/s")}</b></td><td><b>${unit(tot.ov, 0, "µs")}</b></td><td></td><td><b>${fmt(tot.r, 0)}</b></td><td><b>${fmt(tot.rm, 0)}</b></td>${isNaN(tot.er) ? "<td></td>" : ratioCell(tot.er)}${nr ? `<td><b>${fmt(tot.n, 0)}</b></td>` : ""}</tr></tbody></table></div>`);
   return { rows, rc, cr };
 }
 }
@@ -704,21 +710,29 @@ const sortCmp = (x, y, dir) => { if (x === null || y === null) return (x === nul
   return dir * (nx && ny ? x - y : nx !== ny ? ny - nx : x.localeCompare(y, "en", { numeric: true })); };
 { const got = ["×0.5", "x", "", "×0.35", "−1.2", "+3%", "10 ms"].map(sortKey).sort((x, y) => sortCmp(x, y, 1));
   console.assert(JSON.stringify(got) === JSON.stringify([-1.2, 0.35, 0.5, 3, 10, "x", null]), "table sort self-check", got); }
-// All header heights are read before any top is written, so the page lays out once, not once per table.
-const stickyTops = [];
-for (const t of document.querySelectorAll("table")) {
+// A table's header heights are all read before any top is written, so it lays out once.
+const prepTable = t => {
   const hr = t.tHead?.rows;
-  if (!hr?.length) continue;
-  for (let i = 1, h = 0; i < hr.length; i++) { h += hr[i - 1].offsetHeight; for (const th of hr[i].cells) stickyTops.push([th, h + "px"]); }
+  if (!hr?.length) return;
+  const hs = [...hr].map(r => r.offsetHeight);
+  for (let i = 1, h = 0; i < hr.length; i++) { h += hs[i - 1]; for (const th of hr[i].cells) th.style.top = h + "px"; }
   for (const th of hr[hr.length - 1].cells) th.classList.add("sort");
-}
-for (const [th, top] of stickyTops) th.style.top = top;
+};
+for (const t of document.querySelectorAll("table")) prepTable(t);
+const build = ph => {
+  ph.insertAdjacentHTML("afterend", lazyTables[ph.dataset.i]);
+  lazyTables[ph.dataset.i] = null;
+  const t = ph.nextElementSibling;
+  ph.remove();
+  prepTable(t);
+};
+const lazyIO = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { lazyIO.unobserve(e.target); build(e.target); } }, { rootMargin: "800px 0px" });
 document.addEventListener("click", e => {
   const th = e.target.closest?.("th.sort");
   if (!th) return;
   const t = th.closest("table"), hr = t.tHead.rows, col = th.cellIndex;
   const more = t.querySelector("tr.more button");
-  if (more) more.closest("tr").outerHTML = lazyRows[more.dataset.rest];
+  if (more) showAll(more);
   const dir = th.getAttribute("aria-sort") === "ascending" ? -1 : 1;
   for (const o of hr[hr.length - 1].cells) o.removeAttribute("aria-sort");
   th.setAttribute("aria-sort", dir > 0 ? "ascending" : "descending");
@@ -736,8 +750,8 @@ document.addEventListener("click", e => {
 });
 
 // Every table but the client tables folds.
-for (const t of document.querySelectorAll("table:not(.cl)")) {
-  const rows = t.querySelector("tr.more")?.dataset.n ?? t.tBodies[0]?.rows.length ?? 0, d = document.createElement("details"), sum = document.createElement("summary");
+for (const t of document.querySelectorAll("table:not(.cl), .lazy")) {
+  const rows = t.dataset.rows ?? t.querySelector("tr.more")?.dataset.n ?? t.tBodies[0]?.rows.length ?? 0, d = document.createElement("details"), sum = document.createElement("summary");
   d.className = "fold"; d.open = true; sum.textContent = `table, ${rows} rows`;
   t.replaceWith(d); d.append(sum, t);
 }
@@ -756,7 +770,7 @@ for (const h of document.querySelectorAll("h2, h3")) {
 // (built before the fairness badges go into the headings, so menu entries stay short)
 // Every table gets an indented line under its section: the nearest title above it (a section title itself adds nothing).
 const nearestTitle = t => { for (let e = t; e && e !== document.body; e = e.parentElement) for (let s = e.previousElementSibling; s; s = s.previousElementSibling) { if (/^H[23]$/.test(s.tagName)) return s; const q = s.querySelectorAll?.("h2, h3"); if (q?.length) return q[q.length - 1]; } return null; };
-const tableTitles = new Set([...document.querySelectorAll("table")].filter(t => !t.closest("[hidden]")).map(nearestTitle).filter(h => h?.tagName === "H3"));
+const tableTitles = new Set([...document.querySelectorAll("table, .lazy")].filter(t => !t.closest("[hidden]")).map(nearestTitle).filter(h => h?.tagName === "H3"));
 const tocLinks = [...document.querySelectorAll("h2, h3")].filter(h => !h.hidden && h.querySelector(".anchor") && (h.tagName === "H2" || tableTitles.has(h))).map(h => {
   const id = h.querySelector(".anchor").id, a = document.createElement("a");
   a.href = "#" + id, a.textContent = h.tagName === "H3" ? h.textContent.split(/[:,]/)[0] : h.textContent;
@@ -781,6 +795,7 @@ const markToc = () => {
 for (const h of document.querySelectorAll("[data-fair]")) h.insertAdjacentHTML("beforeend", fairBadge(h.dataset.fair));
 addEventListener("scroll", () => { if (!tocQueued) { tocQueued = true; requestAnimationFrame(markToc); } }, { passive: true });
 markToc();
+for (const ph of document.querySelectorAll(".lazy")) lazyIO.observe(ph);
 // Slugs of renamed headings, so links shared before the rename still land.
 const oldSlugs = { "evm-eest-benchmark-blocks": "eest-benchmark-scenario", "node-newpayload-mgas-s": "newpayload-bal-off", "node-bal-off-newpayload-mgas-s": "newpayload-bal-off", "node-bal-on-newpayload-mgas-s": "newpayload-bal-on" };
 if (globalThis.location?.hash) { const h = location.hash.slice(1); if (h.startsWith("j-")) reveal(h); document.getElementById(oldSlugs[h] ?? h)?.scrollIntoView(); }
