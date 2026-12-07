@@ -22,7 +22,7 @@ for d in sorted(p for p in src.iterdir() if p.is_dir()):
         run["errors"] = (d / "errors.txt").read_text().split("\n")[:-1]
     for f in d.glob("*.csv"):
         if f.name == "versions.csv":
-            run["versions"] = {c: v for c, v in csv.reader(open(f)) if c not in hidden}
+            run["versions"] = {r[0]: ",".join(r[1:]) for r in csv.reader(open(f)) if r and r[0] not in hidden}  # a build name may contain commas
             if "modes" in run["versions"]:
                 run["versions"]["modes"] = "; ".join(m for m in run["versions"]["modes"].split("; ") if m.split(" ")[0] not in hidden)
             continue

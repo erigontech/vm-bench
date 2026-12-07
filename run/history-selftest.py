@@ -40,4 +40,7 @@ S = "scenario/test_x.py::test_x"
 st = lambda arms: {"subtest-arms.csv": "".join(f"{a},{a} 1\n" for a in arms), "subtests.csv": "".join(f"{S},a,{a},100,50,10\n" for a in arms)}
 r = next(r for r in page([("2026-11-27T2324", st(["main", "dbg"])), ("2026-11-28T0948", st(["geth", "nethermind"]))]) if r["st"])
 assert [a for a, _ in r["stArms"]] == ["main", "dbg", "geth", "nethermind"] and sorted(r["st"][S]["a"]) == ["dbg", "geth", "main", "nethermind"], r
+# A versions.csv value with a comma (an older build name) keeps the whole value.
+r = page([("2026-12-06T2356", {"versions.csv": "revm2-build,nightly build, target-cpu=znver4\n", "node.csv": f"{T},erigon,100\n"})])[0]
+assert r["versions"]["revm2-build"] == "nightly build, target-cpu=znver4", r["versions"]
 print("history-selftest OK")
