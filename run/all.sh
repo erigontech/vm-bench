@@ -20,7 +20,7 @@ done
 if [ -d blocktests/eest ]; then
 	touch results/blocktest.csv
 	for client in ${CLIENTS:-erigon erigon-notrie geth revme revm2 evmone nethermind gevm}; do
-		grep -v ",$client," results/blocktest.csv > results/blocktest.tmp || true
+		grep -v -e ",$client," -e ",$client-exec," results/blocktest.csv > results/blocktest.tmp || true
 		REPEAT=${REPEAT:-2} run/blocktest.sh $client >> results/blocktest.tmp
 		mv results/blocktest.tmp results/blocktest.csv
 	done

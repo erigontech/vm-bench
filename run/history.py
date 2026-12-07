@@ -77,7 +77,7 @@ def scenario_point(run):
     if not files or sum(v is not None for v in e.values()) * 2 < len(files):
         return None
     peers = {}
-    for c in {c for f in files for c in run["bt"][f]} - {"erigon", "erigon-notrie", "gevm", "revme", "revm2"}:
+    for c in {c for f in files for c in run["bt"][f]} - {"erigon", "erigon-exec", "erigon-notrie", "erigon-notrie-exec", "gevm", "revme", "revm2"}:
         both = [f for f in files if e[f] and mgas(f, c)]
         if len(both) * 2 >= len(files):
             peers[c] = gm([e[f] for f in both]) / gm([mgas(f, c) for f in both])
