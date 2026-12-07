@@ -3005,5 +3005,47 @@
       "BAL-on CONFIRMED: codesize x0.88 (re-run x0.93, x0.89), layout-sensitive with (*EVM).run moving from offset 0 to 32; callvalue_from_call x0.89 (re-run x0.85, x0.90), not bisected, maybe #27349; night-to-night variance: create x0.78 (re-run x0.98), tload x0.80 (re-run x0.99), selfdestruct_initcode x0.83 (re-run x1.00), p256verify x0.83 (re-run x1.02), storage_access_warm_benchmark x0.88 (re-run x1.02), ripemd160_fixed_size x0.90 (re-run x1.05); skipped by the re-run, unconfirmed: iszero x0.90, creates_collisions x0.90, tstore x0.92, point_evaluation x0.93, jumpis x0.94, keccak_max_permutations x0.94",
       "node one night, unconfirmed: storage_access_warm_benchmark x0.80 (3), jumpis x0.84 (1), codesize x0.85 (1), msize x0.91 (5), create x0.93 (20), calldatasize x0.94 (8), log x0.96 (60); storage_access_cold_benchmark x0.91 (3) and p256verify x0.92 (3) fall a second night, but only from their 12-03 peak back into their 11-20 to 12-02 range; EVM alt_bn128 x0.96"
     ]
+  },
+  {
+    "date": "2026-12-06",
+    "old": "b71642373f144808fdebe7deaf4336940618265d",
+    "new": "a8fd55ade93f1eaa5f1e89adada82cfa1d4c04e8",
+    "evm": {
+      "mgas": 1251.4,
+      "ratio": 0.866,
+      "best": "evmone",
+      "valid": 55,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.9"
+    },
+    "node": {
+      "mgas": 12648.7,
+      "ratio": 1.409,
+      "best": "nethermind",
+      "valid": 1073,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.9"
+    },
+    "nodebal": {
+      "mgas": 12229.1,
+      "ratio": 0.894,
+      "best": "nethermind",
+      "valid": 1161,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "glamsterdam-devnet@v8.1.4"
+    },
+    "note": "main 2026-12-06 a8fd55ade9; nightly 12-06 23:56 to 12-07 01:24 UTC; EVM x1.02, node x1.03, BAL-on x1.02; the nightly now measures once (no confirm.csv), so every family shift below is one night, unconfirmed; BAL-on ratio 0.798 to 0.894 and best reth to nethermind is a peer change (the Monday weekly peers in 2026-12-07T0127: reth glamsterdam-devnet-8, nethermind master), not erigon; the EVM build's (*EVM).run moved from offset 0 to 32; 45 new EVM rows have no previous night; failed rows: none in errors.txt",
+    "shipped": [
+      "EVM and block execution: #27395 repeated calls skip the JUMPDEST cache lookup and the full read path (https://github.com/erigontech/erigon/pull/27395); #27394 a tx's balance and nonce published from its finalized write set (https://github.com/erigontech/erigon/pull/27394); #26784 re-version an equal balance write with another status (https://github.com/erigontech/erigon/pull/26784); #27306 history-only merges paired with their inverted index (https://github.com/erigontech/erigon/pull/27306); #27345 blake2b fGeneric rounds counted with a uint64 (https://github.com/erigontech/erigon/pull/27345); the rest is CL, rpc, metrics, CI and docs"
+    ],
+    "better": [
+      "one night, unconfirmed: EVM contract/counter x1.48, likely #27395 (its PR table: counter -22.6%); BAL-on create x1.26 (20), callvalue_from_call x1.22 (2), node create x1.07 (20), ether_transfers x1.12 (60), ether_transfers_to_precompile x1.16 (36): maybe #27394 or #26784, not bisected; blake2f_uncachable x1.21 (4, x1.12 node), blake2f_benchmark x1.19 (4, x1.14 node): maybe #27345; identity_uncachable x1.35 (3), p256verify x1.31 (3), identity_fixed_size x1.29 (4), sha256_uncachable x1.15 (4) BAL-on and x1.12 to x1.22 node, EVM precompile/identity_fixed_size x1.26, sha256_fixed_size x1.23, alt_bn128 x1.24: no PR in the range touches them, not bisected; modexp x1.11 (116) BAL-on, x1.08 (89) node; EVM contract/push0_proxy x1.27, fiat_token x1.25, uniswap_v2_pair x1.21, usdc_proxy x1.19"
+    ],
+    "worse": [
+      "one night, unconfirmed: EVM scenario/contract_creation x0.47, scenario/ether_transfers x0.55, ext_account_query_cold x0.74, selfdestruct_existing x0.76, storage_access_cold x0.83, contract/hash_10k x0.85, contract/fibonacci x0.89, with (*EVM).run at offset 32, not bisected; BAL-on clz_same x0.84 (1), dupn x0.89 (3), block_full_data x0.90 (2), storage_access_warm x0.90 (3), bls12_g1_msm x0.90 (4), jump_benchmark x0.91 (1), ext_account_query_cold x0.91 (2), creates_reverting_initcode x0.92 (6); node not_op x0.78 and iszero x0.84 give back their 12-05 gains, jump_benchmark x0.86, jumps x0.86, identity x0.88, alt_bn128_benchmark x0.90 (5), clz_diff x0.91; no family falls 5% or more on two nights in a row"
+    ]
   }
 ]
