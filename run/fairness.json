@@ -1,29 +1,62 @@
 {
-  "evm": [
-    "evmone and revme take tx senders from the fixture (their runners cannot recover them), revme also computes no state root, and gevm builds no receipts and checks no header or gas used: none of the three gets a ratio against erigon; gevm recovers senders since 2026-12-06",
-    "erigon ran commitment v2 before the 2026-11-29 night",
-    "erigon's time on a contract file includes its end-of-test commit and flush of the state and indexes; the other runners have none. Share of erigon's test-block time on 2026-12-07 (main a8fd55ade9, one pinned core, 3 runs): evmbench_mint 34% (exec only 422 of 642 ms), evmbench_transfer 33% (462 of 686 ms), erc20_transfer 32% (477 of 698 ms), evmbench_approval_transfer 31% (195 of 283 ms), evmbench_ten_thousand_hashes 2.9% (347 of 357 ms)",
-    "counter: erigon's commit and flush is 0.8% of its test-block time (6 of 715 ms on 2026-12-07), under 2%",
-    "revm2 checks the parent hash and blob fields but not gas limit, timestamp or base fee (a few comparisons per block): it keeps its ratio",
-    "erigon's steps outside the block execution other than flush+commit (prune, tx lookup, finish stage) take under 0.1 ms per block (2026-12-07, main cea72bb08d, erc20_transfer: prune 0.04-0.06 ms, tx lookup 0.07 ms, finish under 0.01 ms per block), so only flush+commit is subtracted",
-    "since 2026-12-07 each twin is the file's genesis plus one empty block in the first block's environment, so a block's fixed cost (import, header checks, system calls, root, fork choice) cancels with start-up and the pre-state load; before, the twin had no block",
-    "nethermind: since 2026-12-07 file and twin each run after a pass of one fixed unrelated block (fibonacci; factorial for fibonacci itself); before, it warmed on the timed block, which filled its static precompile and code caches for the timed run. Net Mgas/s old to new on 2026-12-07: modexp 827 to 1181, alt_bn128 324 to 178, ecrecover 112 to 115, point_evaluation 55 to 55, jumpdest_analysis 3478 to 1071, erc20_transfer 675 to 333",
-    "receipts: every client builds each receipt with its bloom and checks the receipts root. erigon also writes each receipt to its receipts domain inside the timed window (about 20 ms, 3% of evmbench_mint on 2026-12-07; no switch moves it out without node code) and nethermind keeps them in an in-memory store; revm2, revme, geth, evmone and gevm store none"
-  ],
-  "st": [
-    "erigon ran commitment v2 before the 2026-11-29 night",
-    "main and dbg may differ in (*EVM).run % 64, and the dbg layout is not recorded"
-  ],
+  "evm": {
+    "cols": ["senders recovered", "state root", "receipts + root check", "header checks", "writes/flush in window", "ratio"],
+    "rows": [
+      ["erigon", "yes", "yes", "yes", "yes", "receipts domain ¹", "reference"],
+      ["revm2", "yes", "yes", "yes", "partly ²", "no", "yes"],
+      ["geth", "yes", "yes", "yes", "yes", "no", "yes"],
+      ["nethermind", "yes", "yes", "yes", "yes", "in-memory receipts ³", "yes"],
+      ["evmone", "no, from fixture", "yes", "yes", "yes", "no", "no"],
+      ["revme", "no, from fixture", "no", "yes", "yes", "no", "no"],
+      ["gevm", "yes", "no", "no", "no, nor gas used", "no", "no"]
+    ],
+    "foot": [
+      "¹ erigon writes each receipt to its receipts domain inside the timed window (about 20 ms, 3% of evmbench_mint on 2026-12-07; no switch moves it out without node code); its end-of-test commit and flush is subtracted.",
+      "² revm2 checks the parent hash and blob fields but not gas limit, timestamp or base fee (a few comparisons per block): it keeps its ratio.",
+      "³ nethermind keeps the receipts in an in-memory store; revm2, revme, geth, evmone and gevm store none."
+    ],
+    "method": "time = file − twin (genesis + 1 empty block in the first block's environment); erigon's flush+commit subtracted until #27469 merges. nethermind runs file and twin after a pass of one fixed unrelated block.",
+    "changes": [
+      "evmone and revme take tx senders from the fixture (their runners cannot recover them), revme also computes no state root, and gevm builds no receipts and checks no header or gas used: none of the three gets a ratio against erigon; gevm recovers senders since 2026-12-06",
+      "erigon ran commitment v2 before the 2026-11-29 night",
+      "erigon's time on a contract file includes its end-of-test commit and flush of the state and indexes; the other runners have none. Share of erigon's test-block time on 2026-12-07 (main a8fd55ade9, one pinned core, 3 runs): evmbench_mint 34% (exec only 422 of 642 ms), evmbench_transfer 33% (462 of 686 ms), erc20_transfer 32% (477 of 698 ms), evmbench_approval_transfer 31% (195 of 283 ms), evmbench_ten_thousand_hashes 2.9% (347 of 357 ms)",
+      "counter: erigon's commit and flush is 0.8% of its test-block time (6 of 715 ms on 2026-12-07), under 2%",
+      "erigon's steps outside the block execution other than flush+commit (prune, tx lookup, finish stage) take under 0.1 ms per block (2026-12-07, main cea72bb08d, erc20_transfer: prune 0.04-0.06 ms, tx lookup 0.07 ms, finish under 0.01 ms per block), so only flush+commit is subtracted",
+      "since 2026-12-07 each twin is the file's genesis plus one empty block in the first block's environment, so a block's fixed cost (import, header checks, system calls, root, fork choice) cancels with start-up and the pre-state load; before, the twin had no block",
+      "nethermind: since 2026-12-07 file and twin each run after a pass of one fixed unrelated block (fibonacci; factorial for fibonacci itself); before, it warmed on the timed block, which filled its static precompile and code caches for the timed run. Net Mgas/s old to new on 2026-12-07: modexp 827 to 1181, alt_bn128 324 to 178, ecrecover 112 to 115, point_evaluation 55 to 55, jumpdest_analysis 3478 to 1071, erc20_transfer 675 to 333",
+      "receipts: every client builds each receipt with its bloom and checks the receipts root. erigon also writes each receipt to its receipts domain inside the timed window (about 20 ms, 3% of evmbench_mint on 2026-12-07; no switch moves it out without node code) and nethermind keeps them in an in-memory store; revm2, revme, geth, evmone and gevm store none"
+    ]
+  },
+  "st": {
+    "notes": [
+      "main and dbg may differ in (*EVM).run % 64, and the dbg layout is not recorded"
+    ],
+    "changes": [
+      "erigon ran commitment v2 before the 2026-11-29 night"
+    ]
+  },
   "node": [],
   "nodebal": [],
-  "calls": [
-    "no reth: the reth database on the box is at block 26069228 and cannot sync, so there is no erigon/reth ratio until reth has a database at erigon's pinned block",
-    "Nethermind runs at its own head (it keeps only the latest state), a different block from erigon's: its absolute numbers only, no ratio"
-  ],
-  "progress": [
-    "night-to-night moves include (*EVM).run % 64 layout shifts: the nightly does not equalize layout and the confirm re-runs do not check it; the EVM, sub-test and node tiers show their erigon build's offset since 2026-12-06",
-    "points before a tier's commitment v3 switch are v2 (BAL-on 2026-11-22, BAL-off 2026-11-28, EVM 2026-11-29)"
-  ],
+  "calls": {
+    "cols": ["at erigon's block", "ratio"],
+    "rows": [
+      ["reth", "no ¹", "no"],
+      ["nethermind", "no ²", "no"]
+    ],
+    "foot": [
+      "¹ no reth: the reth database on the box is at block 26069228 and cannot sync, so there is no erigon/reth ratio until reth has a database at erigon's pinned block",
+      "² Nethermind runs at its own head (it keeps only the latest state), a different block from erigon's: its absolute numbers only, no ratio"
+    ],
+    "changes": []
+  },
+  "progress": {
+    "notes": [
+      "night-to-night moves include (*EVM).run % 64 layout shifts: the nightly does not equalize layout and the confirm re-runs do not check it; the EVM, sub-test and node tiers show their erigon build's offset since 2026-12-06"
+    ],
+    "changes": [
+      "points before a tier's commitment v3 switch are v2 (BAL-on 2026-11-22, BAL-off 2026-11-28, EVM 2026-11-29)"
+    ]
+  },
   "methodology": [
     "1. Known criticisms first: run/fairness.json lists, per tier, every check that is not like-for-like; such a tier carries a red badge and gives no headline ratio.",
     "2. Verified results: an EVM-tier file counts only when the client accepts every block with the fixture's state root (trie-no clients: the post-state, account by account), and a contract workload stores the hash of every call's output, so another output or other gas fails the block; node-tier blocks must be VALID.",

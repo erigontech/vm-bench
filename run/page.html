@@ -36,6 +36,7 @@ a{color:inherit}
 .anchor:hover{text-decoration:underline}
 .tag{display:inline-block;color:var(--erigon);font-weight:600}
 .fb{display:block;margin-top:4px;font-size:13px;font-weight:500;color:var(--win)}.fb.no{color:var(--loss)}
+.fairness{font-size:13px}.fairness .wrap{max-height:none}.fairness table.fair :is(th,td){text-align:left}.fairness .fn{margin:4px 0}
 
 /* hero: one row per client, bar = geomean Mgas/s of the latest run */
 .race{margin:28px 0 0;display:grid;gap:36px}
@@ -224,9 +225,20 @@ const clientNote = (desc, rows, facts, head = "run parameters") => `<p>${desc}</
 const buildName = v => { v = String(v || "").replace(/^erigon-/, ""); return v.startsWith("dbg-") ? "dbg " + v.slice(4) : /^(main-)?[0-9a-f]{7,}$/.test(v) ? "main " + v.replace(/^main-/, "") : v; };
 // every section names the build and date it shows; the status table at the top lists them
 const shown = [];
-// run/fairness.json: per tier, the fairness-gate checks it fails; an empty list = like-for-like. Only fair tiers give a headline ratio.
-const unfair = k => data.fairness[k] ?? ["not audited"];
-const fairBadge = k => unfair(k).length ? `<span class="fb no">not like-for-like: ${esc(unfair(k).join("; "))}</span>` : `<span class="fb">fair: same work, state, harness, layout and window</span>`;
+// run/fairness.json, per tier: an empty list = like-for-like; otherwise a per-client check table (cols, rows, foot), a method
+// line, current notes and the dated changes. Only fair tiers give a headline ratio.
+const fairOf = k => data.fairness[k] ?? ["not audited"];
+const passes = v => v === "yes" || v === "reference";
+const unfair = k => { const f = fairOf(k); return Array.isArray(f) ? f : [...(f.rows || []).filter(r => !r.slice(1).every(passes))
+  .map(r => `${r[0]}: ` + f.cols.flatMap((c, i) => passes(r[i + 1]) ? [] : [`${c} ${r[i + 1]}`]).join(", ")), ...(f.notes || [])]; };
+const fairBadge = (k, tableAt) => !unfair(k).length ? `<span class="fb">fair: same work, state, harness, layout and window</span>` :
+  `<span class="fb no">not like-for-like${tableAt ? `: see the table under <a href="#${tableAt.id}">${esc(tableAt.title)}</a>` : ""}</span>`;
+const fairBlock = k => { const f = fairOf(k);
+  if (Array.isArray(f)) return f.map(l => `<p class="fn">${esc(l)}</p>`).join("");
+  return (f.rows ? `<div class="wrap"><table class="fair"><thead><tr><th>client</th>${f.cols.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>` +
+    f.rows.map(r => `<tr><td>${esc(r[0])}</td>${r.slice(1).map(v => `<td>${esc(v)}</td>`).join("")}</tr>`).join("") + "</tbody></table></div>" : "") +
+    [...(f.foot || []), ...(f.method ? [f.method] : []), ...(f.notes || [])].map(l => `<p class="fn">${esc(l)}</p>`).join("") +
+    (f.changes?.length ? fold(f.changes.map(l => `<p>${esc(l)}</p>`).join(""), "Changes") : ""); };
 // A section stays on the page at any age; past 36 h (erigon) or 8 days (another client's weekly run) it carries a stale badge.
 const ageH = d => (Date.now() - Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10), +d.slice(11, 13) || 0, +d.slice(13, 15) || 0)) / 36e5;
 const staleBadge = (d, h = 36) => ageH(d) > h ? ` <span class="stale">stale</span>` : "";
@@ -792,7 +804,15 @@ const markToc = () => {
 { const v = btRun?.versions || {};
   document.getElementById("meth").innerHTML = `<p>The seven points of <a href="https://github.com/evmts/benchmark-methodology/blob/main/METHODOLOGY.md">evmts/benchmark-methodology</a>, one line each: what this page does.</p>` +
     (data.fairness.methodology || []).map(l => `<p>${esc(l)}</p>`).join("") + (v["host-cpu"] ? `<p>EVM blocks host: ${esc(v["host-cpu"])}, ${esc(v["host-ram"])} RAM, Linux ${esc(v["host-kernel"])}.</p>` : ""); }
-for (const h of document.querySelectorAll("[data-fair]")) h.insertAdjacentHTML("beforeend", fairBadge(h.dataset.fair));
+// A tier's table goes under its first shown heading; its other headings link to it.
+const fairAt = {};
+for (const h of document.querySelectorAll("[data-fair]")) {
+  const k = h.dataset.fair, title = h.textContent;
+  h.insertAdjacentHTML("beforeend", fairBadge(k, fairAt[k]));
+  if (fairAt[k] || h.hidden || !unfair(k).length) continue;
+  h.insertAdjacentHTML("afterend", `<div class="fairness">${fairBlock(k)}</div>`);
+  fairAt[k] = { id: h.querySelector(".anchor")?.id ?? h.id, title };
+}
 addEventListener("scroll", () => { if (!tocQueued) { tocQueued = true; requestAnimationFrame(markToc); } }, { passive: true });
 markToc();
 for (const ph of document.querySelectorAll(".lazy")) lazyIO.observe(ph);
