@@ -1,0 +1,14 @@
+erigon,v1.9.7-0.20261015024125-21130d34c5b8
+erigon-evm,main-d6f715efc
+erigon-evm-run64,32
+geth,1.17.11-stable
+revme,6b2e655b
+revm2,96c64511
+evmone,0.26.0
+nethermind,2.2.2+be201120899ea9cdaab1444b89878c56d1a5a4ad
+gevm,github.com/Giulio2002/gevm
+revm2-build,nightly-2026-11-30 build (tail-call interpreter); target-cpu=znver4
+evmone-build,built with NATIVE=ON
+host-cpu,AMD EPYC 4344P 8-Core Processor
+host-ram,62 GB
+host-kernel,6.8.0-107-generic
