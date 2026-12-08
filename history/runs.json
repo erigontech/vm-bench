@@ -3047,5 +3047,47 @@
     "worse": [
       "one night, unconfirmed: EVM scenario/contract_creation x0.47, scenario/ether_transfers x0.55, ext_account_query_cold x0.74, selfdestruct_existing x0.76, storage_access_cold x0.83, contract/hash_10k x0.85, contract/fibonacci x0.89, with (*EVM).run at offset 32, not bisected; BAL-on clz_same x0.84 (1), dupn x0.89 (3), block_full_data x0.90 (2), storage_access_warm x0.90 (3), bls12_g1_msm x0.90 (4), jump_benchmark x0.91 (1), ext_account_query_cold x0.91 (2), creates_reverting_initcode x0.92 (6); node not_op x0.78 and iszero x0.84 give back their 12-05 gains, jump_benchmark x0.86, jumps x0.86, identity x0.88, alt_bn128_benchmark x0.90 (5), clz_diff x0.91; no family falls 5% or more on two nights in a row"
     ]
+  },
+  {
+    "date": "2026-12-07",
+    "old": "a8fd55ade93f1eaa5f1e89adada82cfa1d4c04e8",
+    "new": "64d21e324847d66e804cbfcad0d07c057bfb14e3",
+    "evm": {
+      "mgas": 1169.0,
+      "ratio": 0.855,
+      "best": "evmone",
+      "valid": 51,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.9"
+    },
+    "node": {
+      "mgas": 12389.2,
+      "ratio": 1.382,
+      "best": "nethermind",
+      "valid": 1073,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.9"
+    },
+    "nodebal": {
+      "mgas": 12064.0,
+      "ratio": 0.776,
+      "best": "reth",
+      "valid": 1161,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "glamsterdam-devnet@v8.1.4"
+    },
+    "note": "main 2026-12-07 64d21e3248; nightly 12-07 23:19 to 12-08 00:12 UTC; EVM x0.93, node x0.98, BAL-on x0.99; the nightly measures once (no confirm.csv), so every family shift below is one night, unconfirmed; EVM x0.93 is mostly the empty-block twin rule (vm-bench 331da5f): the 12-07 12:24 re-run of a8fd55ade9 under it has 51 valid cells and 1159.9 Mgas/s (exp_bench_arithmetic, log, log_benchmark, tstore drop out), this night 1169.0; the EVM build's (*EVM).run moved from offset 32 to 0, BAL-on and node from 0 to 32; BAL-on ratio 0.894 to 0.776 and best nethermind to reth is a peer change (nightly peers, reth main-5f016f3dd2), not erigon; failed rows: none in errors.txt",
+    "shipped": [
+      "EVM and block execution: #27411 MLOAD and MSTORE that grow memory stay on the fast path (https://github.com/erigontech/erigon/pull/27411); #27409 SIGNEXTEND on the cold fast path (https://github.com/erigontech/erigon/pull/27409); #27475 worker yields its P after it publishes a result (https://github.com/erigontech/erigon/pull/27475); #27431 state changes recorded only while someone subscribes (https://github.com/erigontech/erigon/pull/27431); #27402 follow-ups to #27394 (https://github.com/erigontech/erigon/pull/27402); #27374 changeset undo data for selected state domains (https://github.com/erigontech/erigon/pull/27374); #27413 CachedValue.Go skips a fresh value (https://github.com/erigontech/erigon/pull/27413); the rest is CL, rpc, txpool, tracing, tests and docs"
+    ],
+    "better": [
+      "one night, unconfirmed: EVM contract/ipsilon_signextend_one x1.28, ipsilon_signextend_zero x1.27: likely #27409; ipsilon_memory_grow_mstore_by32 x1.23, mload_by32 x1.13, mload_by16 x1.10: likely #27411; EVM jumpdests x1.26, tx_context.call_frame_context_ops x1.21, shifts x1.18, push x1.17 are layout-sensitive or not bisected; BAL-on tstore x1.24 (4), creates_reverting_initcode x1.15 (6), bls12_g1_msm x1.12 (4), auth_transaction x1.10 (16), state_root_computation x1.10 (6); node ripemd160_uncachable x1.13 (3), contract_creation x1.13 (6), ext_account_query_cold x1.11 (2); most 12-06 BAL-on and node drops come back"
+    ],
+    "worse": [
+      "one night, unconfirmed: EVM calldatasize x0.83, codesize x0.85, returndatasize_zero x0.91, selfbalance x0.92 (layout-sensitive, offset 32 to 0); EVM scenario/contract_creation x0.88, its second night in a row after x0.47 on 12-06, not layout-sensitive, not bisected; BAL-on jumpdests x0.73 (1), jumpi_fallthrough x0.74 (1), clz_diff x0.75 (1), not_op x0.84 (1), prefetch_cold_storage x0.84 (1), identity_uncachable x0.87 (3), create x0.91 (20), calldatacopy_from_origin x0.92 (48); node jumpdests x0.75 (1), calldatacopy_from_call x0.86 (14), codesize x0.87 (1), keccak x0.89 (18), calldataload x0.89 (8), tstore x0.90 (4); no BAL-on or node family falls 5% or more on two nights in a row"
+    ]
   }
 ]
