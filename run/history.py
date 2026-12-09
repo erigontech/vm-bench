@@ -63,6 +63,12 @@ for d in sorted(p for p in src.iterdir() if p.is_dir()):
                 run["calls"].setdefault(r[0], {})[r[1]] = {**dict(zip(("rps", "p50", "p99", "err"), map(float, r[2:6]))), "at": r[6] if len(r) > 6 else "block", **({"gas": int(r[7])} if len(r) > 7 and r[7] else {}), **({"exec": float(r[8]), "over": float(r[9])} if len(r) > 9 and r[8] and r[9] else {})}
             continue
             continue
+    # display rule: where a table has both X and X-exec, X-exec (erigon timed without its final flush+commit) is shown as X
+    for row in [*run["bt"].values(), *(r for f in run["st"].values() for r in f.values())]:
+        for c in [c for c in row if c + "-exec" in row]:
+            row[c] = row.pop(c + "-exec")
+    label = dict(run["stArms"])
+    run["stArms"] = [[a[:-5], label[a[:-5]]] if a.endswith("-exec") and a[:-5] in label else [a, l] for a, l in run["stArms"] if a + "-exec" not in label]
     runs.append(run)
 # Scenario blocks per run, before the per-tier pruning below drops older bt data: erigon's geometric mean Mgas/s and erigon / best client,
 # both over cells that are not grey (twin under 30% of the run, net at least 100 ms, no setup block: gas at most 1.25e9, as the page's btGrey).
