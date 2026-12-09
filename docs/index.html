@@ -457,7 +457,7 @@ function btSection(px, groups, what) {
   const fileGroups = [...new Set(files.map(f => f.split("/")[0]))].sort((a, b) => (a !== "scenario") - (b !== "scenario") || a.localeCompare(b));
   const table = (t, cs, base) => {
     const bo = base ? cs.filter(c => c !== base && !noRatio(c)) : [];
-    return `<h3>${t}</h3><table><thead><tr><th>file</th>${cs.map(c => `<th>${name(c)}</th>`).join("")}${bo.map(c => `<th>${name(base)}/${name(c)}</th>`).join("")}</tr></thead><tbody>` +
+    return `<h3>${t}</h3><table><thead><tr><th>file</th>${cs.map(c => `<th>${name(c)}</th>`).join("")}${bo.map(c => `<th>e/${name(c)}</th>`).join("")}</tr></thead><tbody>` +
       body(fileGroups.flatMap(g => [`<tr class="group"><td colspan="${1 + cs.length + bo.length}">${g}</td></tr>`, ...files.filter(f => f.startsWith(g + "/")).map(f => `<tr><td class="f">${f.slice(g.length + 1)}${layoutTag(f)}</td>` +
         cs.map(c => `<td class="${btGrey(f, c) ? "gas" : ""}" title="${btRun.bt[f]?.[c] ? btRun.bt[f][c].ms + " ms, twin " + btRun.bt[f][c].twin + " ms" + (btRun.versions[c + "-build"] ? "; " + btRun.versions[c + "-build"] : "") + (btRun.bt[f][c].rss ? `; first run ${btRun.bt[f][c].first} ms, twin ${btRun.bt[f][c].firstTwin} ms; peak RSS ${Math.round(btRun.bt[f][c].rss / 1024)} MB` : "") : ""}">${fmt(btGgas(f, c), 2)}</td>`).join("") +
         bo.map(c => btGrey(f, c) || btGrey(f, base) ? `<td class="ratio"><span class="n even">–</span></td>` : ratioCell(btGgas(f, base) / btGgas(f, c))).join("") + "</tr>")])) + "</tbody></table>";
