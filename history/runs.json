@@ -3090,5 +3090,47 @@
     "worse": [
       "one night, unconfirmed: EVM calldatasize x0.83, codesize x0.85, returndatasize_zero x0.91, selfbalance x0.92 (layout-sensitive, offset 32 to 0); EVM scenario/contract_creation x0.88, its second night in a row after x0.47 on 12-06: confirmed, #27475 (see note); BAL-on jumpdests x0.73 (1), jumpi_fallthrough x0.74 (1), clz_diff x0.75 (1), not_op x0.84 (1), prefetch_cold_storage x0.84 (1), identity_uncachable x0.87 (3), create x0.91 (20), calldatacopy_from_origin x0.92 (48); node jumpdests x0.75 (1), calldatacopy_from_call x0.86 (14), codesize x0.87 (1), keccak x0.89 (18), calldataload x0.89 (8), tstore x0.90 (4); no BAL-on or node family falls 5% or more on two nights in a row"
     ]
+  },
+  {
+    "date": "2026-12-08",
+    "old": "64d21e324847d66e804cbfcad0d07c057bfb14e3",
+    "new": "dcbb74548ab6ba63556cef145f0f23aea66f7893",
+    "evm": {
+      "mgas": 1327.1,
+      "ratio": 0.88,
+      "best": "evmone",
+      "valid": 56,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.9"
+    },
+    "node": {
+      "mgas": 12664.4,
+      "ratio": 1.412,
+      "best": "nethermind",
+      "valid": 1073,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.9"
+    },
+    "nodebal": {
+      "mgas": 12138.1,
+      "ratio": 0.891,
+      "best": "nethermind",
+      "valid": 1161,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "glamsterdam-devnet@v8.1.4"
+    },
+    "note": "main 2026-12-08 dcbb74548a; nightly 12-08 23:18 to 12-09 00:07 UTC, weekly peers 01:27; EVM x1.14, node x1.02, BAL-on x1.01; the nightly measures once (no confirm.csv), so every family shift below is one night, unconfirmed; EVM x1.14 is mostly #27469 (blocktest CLI runs like newPayload, see the 12-07 entry): EVM valid 51 to 56, as exp_bench_arithmetic, log, log_benchmark, storage_access_warm and tstore pass the twin rule again, and the transfer rows rise; the EVM build's (*EVM).run moved from offset 0 to 32, BAL-on and node stay at 32; BAL-on ratio 0.776 to 0.891 and best reth to nethermind is a peer change (the weekly peers are read last, reth glamsterdam-devnet-8@b0ecb38ab478), not erigon; failed rows: none in errors.txt",
+    "shipped": [
+      "EVM and block execution: #27469 blocktest CLI runs like a node's newPayload (https://github.com/erigontech/erigon/pull/27469); #27405 reuse callee lookups on a repeated CALL (https://github.com/erigontech/erigon/pull/27405); #27520 mark every CALL target, keep the memo's off flag inside (https://github.com/erigontech/erigon/pull/27520); #27399 group inverted index adds per key in the writer (https://github.com/erigontech/erigon/pull/27399); #27501 warm pending txs with their own gas (https://github.com/erigontech/erigon/pull/27501); #27434 FindBlockNum allocates no seek key per search step (https://github.com/erigontech/erigon/pull/27434); #27495 remove GenStructStep and specialize list hashing (https://github.com/erigontech/erigon/pull/27495); the rest is CL, rpc, txpool, tests, CI and docs"
+    ],
+    "better": [
+      "one night, unconfirmed: EVM contract/evmbench_mint x1.63, erc20_transfer x1.58, evmbench_transfer x1.57, scenario/block_full_data x1.29, ether_transfers x1.14: #27469 (the 12-08 09:13 run of d6f715efc already has most of it); EVM contract_calling_many_addresses x1.52, node x1.12 (8): likely #27405; log x1.12 (60) in node and x1.11 (60) in BAL-on: likely #27399; EVM scenario/contract_creation x1.16 is back after x0.88 on 12-07, already at the 09:13 run; EVM selfbalance x1.14, returndatasize_zero x1.11, codesize x1.09 are layout-sensitive (offset 0 to 32); BAL-on ext_account_query_cold x1.19 (2), creates_collisions x1.11 (2), p256verify x1.09 (3); node tstore x1.16 (4), jumps x1.15 (1), p256verify x1.12 (3)"
+    ],
+    "worse": [
+      "one night, unconfirmed: EVM jumpdests x0.81, ipsilon_loop_with_many_jumpdests x0.81, ipsilon_JUMPDEST_n0 x0.81, fibonacci x0.86, factorial x0.89, blake2f_uncachable x0.89, jumpi_fallthrough x0.90, push x0.91: the 09:13 run of d6f715efc at the same offset 32 has them too, so layout or a PR in 64d21e3248..d6f715efc (#27520 is a candidate for the jumpdest rows), not bisected; BAL-on iszero x0.79 (1), callvalue_from_origin x0.82 (2), tstore x0.83 (4, after x1.24 on 12-07), alt_bn128_benchmark x0.84 (5), selfdestruct_existing x0.85 (2), swap x0.88 (16), return_revert x0.89 (10); node ripemd160 x0.87 (1), blobhash x0.88 (2), block_full_data x0.89 (2), identity_fixed_size x0.91 (4); node jumpdests x0.94 (1) is its second night down (x0.75 on 12-07, 6728 to 6308 Mgas/s), both nights at offset 32 and instruction/jumpdests is in layout-sensitive.txt; no other BAL-on or node family falls 5% or more on two nights in a row"
+    ]
   }
 ]
