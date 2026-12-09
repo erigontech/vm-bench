@@ -93,7 +93,10 @@ def scenario_point(run):
     build = run["versions"].get("erigon-evm") or run["versions"].get("erigon", "")
     return {"date": run["date"], "build": build, "blocks": len(files), "mgas": round(gm([v for v in e.values() if v]), 1),
             "ratio": round(peers[best], 3), "best": best}
-scenario = list(map(scenario_point, (r for r in runs if r["bt"])))
+# a new fixture set starts a new series: only runs on the newest run's fixtures
+btSet = lambda r: r["versions"].get("bt-fixtures", "tests-benchmark@v0.0.9")
+btRuns = [r for r in runs if r["bt"]]
+scenario = list(map(scenario_point, (r for r in btRuns if btSet(r) == btSet(btRuns[-1])))) if btRuns else []
 # a trend whose newest run gives no point would show an old number as current
 scenario = [p for p in scenario if p] if scenario and scenario[-1] else []
 # The page shows one table per tier: the latest dbg build (main + open PRs) unless a later main run exists, else the latest run.

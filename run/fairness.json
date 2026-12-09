@@ -7,24 +7,24 @@
       ["geth", "yes", "yes", "yes", "yes", "no", "yes"],
       ["nethermind", "yes", "yes", "yes", "yes", "in-memory receipts ³", "yes"],
       ["evmone", "no, from fixture", "yes", "yes", "yes", "no", "no"],
-      ["revme", "no, from fixture", "no", "yes", "yes", "no", "no"],
-      ["gevm", "yes", "no", "no", "no, nor gas used", "no", "no"]
+      ["revme", "no, from fixture", "no", "yes", "yes", "no", "no"]
     ],
     "foot": [
       "¹ erigon writes each receipt to its receipts domain inside the timed window (about 20 ms, 3% of evmbench_mint on 2026-12-07; no switch moves it out without node code); its end-of-test commit and flush is subtracted.",
       "² revm2 checks the parent hash and blob fields but not gas limit, timestamp or base fee (a few comparisons per block): it keeps its ratio.",
-      "³ nethermind keeps the receipts in an in-memory store; revm2, revme, geth, evmone and gevm store none."
+      "³ nethermind keeps the receipts in an in-memory store; revm2, revme, geth and evmone store none."
     ],
-    "method": "time = file − twin (genesis + 1 empty block in the first block's environment); erigon is timed without its final flush+commit. nethermind runs file and twin after a pass of one fixed unrelated block.",
+    "method": "time = file − twin (genesis + 1 empty block in the first block's environment); erigon is timed without its final flush+commit. nethermind runs file and twin after a pass of one fixed unrelated block. Every client that computes a state root checks it against the fixture's postStateHash, and its twin does the same.",
     "changes": [
-      "evmone and revme take tx senders from the fixture (their runners cannot recover them), revme also computes no state root, and gevm builds no receipts and checks no header or gas used: none of the three gets a ratio against erigon; gevm recovers senders since 2026-12-06",
+      "since 2026-12-09 the fixtures are tests-benchmark@v0.0.11 (Amsterdam), not v0.0.9: nights before are not comparable. gevm cannot run Amsterdam blocks and dropped out of this tier",
+      "evmone and revme take tx senders from the fixture (their runners cannot recover them), and revme also computes no state root: neither gets a ratio against erigon",
       "erigon ran commitment v2 before the 2026-11-29 night",
       "erigon's time on a contract file includes its end-of-test commit and flush of the state and indexes; the other runners have none. Share of erigon's test-block time on 2026-12-07 (main a8fd55ade9, one pinned core, 3 runs): evmbench_mint 34% (exec only 422 of 642 ms), evmbench_transfer 33% (462 of 686 ms), erc20_transfer 32% (477 of 698 ms), evmbench_approval_transfer 31% (195 of 283 ms), evmbench_ten_thousand_hashes 2.9% (347 of 357 ms)",
       "counter: erigon's commit and flush is 0.8% of its test-block time (6 of 715 ms on 2026-12-07), under 2%",
       "erigon's steps outside the block execution other than flush+commit (prune, tx lookup, finish stage) take under 0.1 ms per block (2026-12-07, main cea72bb08d, erc20_transfer: prune 0.04-0.06 ms, tx lookup 0.07 ms, finish under 0.01 ms per block), so only flush+commit is subtracted",
       "since 2026-12-07 each twin is the file's genesis plus one empty block in the first block's environment, so a block's fixed cost (import, header checks, system calls, root, fork choice) cancels with start-up and the pre-state load; before, the twin had no block",
       "nethermind: since 2026-12-07 file and twin each run after a pass of one fixed unrelated block (fibonacci; factorial for fibonacci itself); before, it warmed on the timed block, which filled its static precompile and code caches for the timed run. Net Mgas/s old to new on 2026-12-07: modexp 827 to 1181, alt_bn128 324 to 178, ecrecover 112 to 115, point_evaluation 55 to 55, jumpdest_analysis 3478 to 1071, erc20_transfer 675 to 333",
-      "receipts: every client builds each receipt with its bloom and checks the receipts root. erigon also writes each receipt to its receipts domain inside the timed window (about 20 ms, 3% of evmbench_mint on 2026-12-07; no switch moves it out without node code) and nethermind keeps them in an in-memory store; revm2, revme, geth, evmone and gevm store none"
+      "receipts: every client builds each receipt with its bloom and checks the receipts root. erigon also writes each receipt to its receipts domain inside the timed window (about 20 ms, 3% of evmbench_mint on 2026-12-07; no switch moves it out without node code) and nethermind keeps them in an in-memory store; revm2, revme, geth and evmone store none"
     ]
   },
   "st": {

@@ -397,6 +397,7 @@ function ratioCell(k) {
 }
 // EEST benchmark blocks: latest snapshot that has them.
 const btRun = [...data.runs].reverse().find(r => Object.keys(r.bt).length);
+const btFixtures = btRun?.versions["bt-fixtures"] || "tests-benchmark@v0.0.9";
 const layoutTag = f => (data.layoutSensitive || []).includes(f) ? ' <span class="tag" title="moves with (*EVM).run offset mod 64">layout</span>' : "";
 const gcTag = f => (data.gcNoisy || []).includes(f) ? ' <span class="tag" title="GC-noisy: one nightly sample swings ±15-30% (run/gc-noisy.txt)">GC</span>' : "";
 // px: the section's id prefix; groups: the EEST file groups it shows.
@@ -426,7 +427,7 @@ function btSection(px, groups, what) {
      `A client with fewer than half of its blocks valid is left out of the hero.`,
      `guillotine (<a href="https://github.com/evmts/guillotine/tree/e3979fad5890931ac439a15ea22583c2d0c84373">evmts/guillotine e3979fad</a>) is absent: its only blockchain-test runner is a smoke test that runs the first test of a file, takes tx senders from the fixture, makes no EIP-4788 system call, sets prevrandao and the blob base fee to zero and checks no state root, so it cannot run these blocks with the same checks.`,
      `The precompile tests repeat one input, and geth and neth serve repeated precompile calls from a result cache, so that group compares caches, not precompiles; the hero uses instruction and scenario only.`,
-     `Fixtures: <a href="https://github.com/ethereum/execution-specs/releases/tag/tests-benchmark%40v0.0.9">EEST tests-benchmark@v0.0.9</a>, 150M variant.`], "tool")));
+     `Fixtures: <a href="https://github.com/ethereum/execution-specs/releases/tag/${encodeURIComponent(btFixtures)}">EEST ${btFixtures}</a>, 150M variant${btFixtures === "tests-benchmark@v0.0.9" ? "" : ", filled for Amsterdam: every block carries its access list"}.`], "tool")));
   const btGgas = (f, c) => { const x = btRun.bt[f]?.[c]; return x && x.ms > x.twin ? x.gas / (x.ms - x.twin) / 1e6 : NaN; };
   // a file whose gas exceeds eight 150M blocks carries a setup block; its empty-block twin has none, so the time measures the setup
   const btGrey = (f, c) => { const x = btRun.bt[f]?.[c]; return x && ((c !== "nethermind" && x.twin / x.ms > 0.3) || x.ms - x.twin < 100 || (x.gas > 1.25e9 && !f.startsWith("contract/"))); };

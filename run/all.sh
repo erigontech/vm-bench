@@ -12,14 +12,14 @@ export LD_LIBRARY_PATH=$HOME/evmone/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
 mkdir -p results
 # Every "<client>: <test> failed" line goes into the snapshot as errors.txt, so the page shows what failed.
 exec 2> >(tee results/stderr.log >&2)
-for client in ${CLIENTS:-erigon erigon-notrie geth revme revm2 evmone nethermind gevm}; do
+for client in ${CLIENTS:-erigon erigon-notrie geth revme revm2 evmone nethermind}; do
 	[ -z "${BLOCKTEST_ONLY:-}" ] || break
 	[ -x run/$client.sh ] || continue  # revm2, gevm and erigon-notrie have only the blocktest tier
 	run/$client.sh > results/$client.csv || echo "$client: runner failed" >&2
 done
 if [ -d blocktests/eest ]; then
 	touch results/blocktest.csv
-	for client in ${CLIENTS:-erigon erigon-notrie geth revme revm2 evmone nethermind gevm}; do
+	for client in ${CLIENTS:-erigon erigon-notrie geth revme revm2 evmone nethermind}; do
 		grep -v -e ",$client," -e ",$client-exec," results/blocktest.csv > results/blocktest.tmp || true
 		REPEAT=${REPEAT:-2} run/blocktest.sh $client >> results/blocktest.tmp
 		mv results/blocktest.tmp results/blocktest.csv

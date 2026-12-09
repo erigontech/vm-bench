@@ -13,5 +13,5 @@ main and dbg, and the page check. This file only adds what an agent gets wrong w
   Commit `run/page.html` and `docs/index.html` together.
 - **Writing:** short sentences, verdict first, compact tables. No box names, run counts, ticket or agent names on the
   page or in the README. Commits `area: subject`, no attribution lines.
-- **Fixtures are pinned** by tag and sha256 (EEST `tests-benchmark@v0.0.9`; BAL-on set by `run/balfix.sh` digest). A new
+- **Fixtures are pinned** by tag and sha256 (EEST `tests-benchmark@v0.0.11` for EVM blocks, `@v0.0.9` for the sub-tests; BAL-on set by `run/balfix.sh` digest). A new
   fixture set starts a new series; never mix it into an old trend.

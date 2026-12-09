@@ -16,7 +16,30 @@ GETH = {"parentHash": "parentHash", "coinbase": "miner", "stateRoot": "stateRoot
         "bloom": "logsBloom", "difficulty": "difficulty", "number": "number", "gasLimit": "gasLimit", "gasUsed": "gasUsed", "timestamp": "timestamp",
         "extraData": "extraData", "mixHash": "mixHash", "nonce": "nonce", "baseFeePerGas": "baseFeePerGas", "withdrawalsRoot": "withdrawalsRoot",
         "blobGasUsed": "blobGasUsed", "excessBlobGas": "excessBlobGas", "parentBeaconBlockRoot": "parentBeaconBlockRoot", "requestsHash": "requestsHash",
-        "uncleHash": "sha3Uncles"}
+        "uncleHash": "sha3Uncles", "blockAccessListHash": "blockAccessListHash", "slotNumber": "slotNumber"}
+
+def rlp(b, i=0):
+    """The RLP item at b[i]: (bytes or list, end offset)."""
+    p = b[i]
+    if p < 0x80: return b[i:i + 1], i + 1
+    if p < 0xc0:
+        s, n = (i + 1, p - 0x80) if p < 0xb8 else (i + 1 + p - 0xb7, int.from_bytes(b[i + 1:i + 1 + p - 0xb7], "big"))
+        return b[s:s + n], s + n
+    s, n = (i + 1, p - 0xc0) if p < 0xf8 else (i + 1 + p - 0xf7, int.from_bytes(b[i + 1:i + 1 + p - 0xf7], "big"))
+    out, j = [], s
+    while j < s + n:
+        x, j = rlp(b, j); out.append(x)
+    return out, s + n
+
+def bal_json(hexrlp):
+    """t8n's RLP block access list in the fixtures' JSON form (EIP-7928 order: address, storage changes, storage reads, balance, nonce, code)."""
+    q = lambda x: "0x" + (x.hex() or "00")
+    return [{"address": q(a), "nonceChanges": [{"blockAccessIndex": q(i), "postNonce": q(v)} for i, v in nonce],
+             "balanceChanges": [{"blockAccessIndex": q(i), "postBalance": q(v)} for i, v in bal],
+             "codeChanges": [{"blockAccessIndex": q(i), "newCode": q(v)} for i, v in code],
+             "storageChanges": [{"slot": q(k), "slotChanges": [{"blockAccessIndex": q(i), "postValue": q(v)} for i, v in ch]} for k, ch in sc],
+             "storageReads": [q(k) for k in sr]}
+            for a, sc, sr, bal, nonce, code in rlp(bytes.fromhex(hexrlp[2:]))[0]]
 
 def evm(*args, cwd):
     subprocess.run(["evm", *args], cwd=cwd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
@@ -42,6 +65,8 @@ def empty_block(t):
         if "withdrawalsRoot" in h: hdr["withdrawalsRoot"] = r.get("withdrawalsRoot", EMPTY_TRIE)
         if "blobGasUsed" in h: hdr["blobGasUsed"] = "0x00"
         if "requestsHash" in h: hdr["requestsHash"] = r["requestsHash"]
+        # Amsterdam: the empty block has its own access list (the system calls' entries), not the measured block's
+        if "blockAccessListHash" in h: hdr["blockAccessListHash"] = r["blockAccessListHash"]
         json.dump({GETH[k]: v for k, v in hdr.items() if k in GETH}, open(f"{d}/header.json", "w"))
         json.dump([], open(f"{d}/ommers.json", "w")); json.dump([], open(f"{d}/wd.json", "w")); json.dump("0xc0", open(f"{d}/txs.rlp", "w"))
         args = ["--input.header", "header.json", "--input.ommers", "ommers.json", "--input.txs", "txs.rlp", "--output.basedir", d, "--output.block", "block.json"]
@@ -51,10 +76,11 @@ def empty_block(t):
     hdr["hash"] = b["hash"]
     blk = {"blockHeader": hdr, "rlp": b["rlp"], "transactions": [], "uncleHeaders": [], "blocknumber": "1"}
     if "withdrawalsRoot" in h: blk["withdrawals"] = []
+    if "blockAccessList" in t["blocks"][0]: blk["blockAccessList"] = bal_json(r["blockAccessList"])
     return blk, post
 
 def twin(tests, old):
-    """old: the twin being replaced, whose post-state check it keeps: a postState over the same accounts, or only the root."""
+    """The twin checks what its measured file checks: a postState (over the accounts the old twin listed), or only the root."""
     out, memo = {}, {}
     for k, t in tests.items():
         key = json.dumps([t["genesisBlockHeader"]["hash"], t["network"], t["blocks"][0]["blockHeader"]], sort_keys=True)
@@ -62,8 +88,9 @@ def twin(tests, old):
         blk, post = memo[key]
         out[k] = {**t, "blocks": [blk], "lastblockhash": blk["blockHeader"]["hash"]}
         out[k].pop("postState", None); out[k].pop("postStateHash", None)
-        if "postState" in old[k]:  # nethtest checks postStateHash instead of postState when both are there
-            out[k]["postState"] = post if len(old[k]["postState"]) >= len(t["pre"]) else {a: post[a] for a in old[k]["postState"]}
+        if "postState" in t:  # nethtest checks postStateHash instead of postState when both are there
+            keys = old[k].get("postState") or post
+            out[k]["postState"] = post if len(keys) >= len(t["pre"]) else {a: post[a] for a in keys}
         else:
             out[k]["postStateHash"] = blk["blockHeader"]["stateRoot"]
     return out
@@ -74,4 +101,8 @@ for f in sorted(glob.glob(str(bt / "eest" / "*" / f"{sys.argv[1] if len(sys.argv
         if dst == "eest-gevm-twin" and not (bt / dst / name).exists(): continue
         old = json.load(open(bt / dst / name))
         json.dump(twin(json.load(open(bt / src / name)), old), open(bt / dst / name, "w"), separators=(",", ":"))
+        # a twin no reference client accepts would time a failure: geth and erigon must pass it before any timing
+        for cmd in (["evm", "blocktest"], [os.environ.get("ERIGON_EVM", os.path.expanduser("~/bin/erigon-evm")), "blocktest"]):
+            if dst == "eest-twin" and subprocess.run([*cmd, str(bt / dst / name)], capture_output=True).returncode:
+                sys.exit(f"{dst}/{name}: {os.path.basename(cmd[0])} does not pass the twin")
     print(name, flush=True)

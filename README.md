@@ -8,7 +8,7 @@ Cross-client EVM and node benchmarks for erigon: where erigon is slower than oth
 ```
 tier                what is timed                                         clients                          how to run
 EVM blocks          EEST tests-benchmark@v0.0.9 150M blocks through each  erigon geth nethermind evmone    run/all.sh (nightly, run/nightly.sh)
-                    client's blockchain-test tool, minus an empty-block twin revm revm2 gevm
+                    client's blockchain-test tool, minus an empty-block twin revm revm2
 EVM per sub-test    one 150M block per EEST sub-test, erigon builds       erigon builds, nethermind        run/subtests.sh, see "Per sub-test"
                     against each other
 Node                benchmarkoor engine_newPayload Mgas/s, small state    erigon reth nethermind geth      run/node.sh, see "Node tier"

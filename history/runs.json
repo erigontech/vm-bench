@@ -3132,5 +3132,41 @@
     "worse": [
       "one night, unconfirmed: EVM jumpdests x0.81, ipsilon_loop_with_many_jumpdests x0.81, ipsilon_JUMPDEST_n0 x0.81, fibonacci x0.86, factorial x0.89, blake2f_uncachable x0.89, jumpi_fallthrough x0.90, push x0.91: the 09:13 run of d6f715efc at the same offset 32 has them too, so layout or a PR in 64d21e3248..d6f715efc (#27520 is a candidate for the jumpdest rows), not bisected; BAL-on iszero x0.79 (1), callvalue_from_origin x0.82 (2), tstore x0.83 (4, after x1.24 on 12-07), alt_bn128_benchmark x0.84 (5), selfdestruct_existing x0.85 (2), swap x0.88 (16), return_revert x0.89 (10); node ripemd160 x0.87 (1), blobhash x0.88 (2), block_full_data x0.89 (2), identity_fixed_size x0.91 (4); node jumpdests x0.94 (1) is its second night down (x0.75 on 12-07, 6728 to 6308 Mgas/s), both nights at offset 32 and instruction/jumpdests is in layout-sensitive.txt; no other BAL-on or node family falls 5% or more on two nights in a row"
     ]
+  },
+  {
+    "date": "2026-12-09",
+    "old": "dcbb74548ab6ba63556cef145f0f23aea66f7893",
+    "new": "dcbb74548ab6ba63556cef145f0f23aea66f7893",
+    "evm": {
+      "mgas": 1127.3,
+      "ratio": 0.842,
+      "best": "evmone",
+      "valid": 77,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.11"
+    },
+    "node": {
+      "mgas": null,
+      "ratio": null,
+      "best": null,
+      "valid": null,
+      "noise": null,
+      "reason": "not rerun: same erigon build as 2026-12-08",
+      "fixtures": "tests-benchmark@v0.0.9"
+    },
+    "nodebal": {
+      "mgas": null,
+      "ratio": null,
+      "best": null,
+      "valid": null,
+      "noise": null,
+      "reason": "not rerun: same erigon build as 2026-12-08",
+      "fixtures": "glamsterdam-devnet@v8.1.4"
+    },
+    "note": "fixtures v0.0.9 → v0.0.11: re-baseline, not comparable to earlier nights; EVM tier only, same erigon build as 2026-12-08 (dcbb74548a, (*EVM).run offset 32); 181 files per client; gevm cannot run Amsterdam blocks and dropped out of the EVM tier",
+    "shipped": [],
+    "better": [],
+    "worse": []
   }
 ]
