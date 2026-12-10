@@ -1,7 +1,7 @@
 #!/bin/bash
 # calls-nightly-main.sh <ref> <label> (was ~/bench/calls1025.sh): calls-nightly-dbg.sh plus a Nethermind arm; calls1020.sh with p2p/authrpc/torrent ports moved off the archive erigon's 30303/8551/42069.
 # SMOKE=1: erigon only, the div-loop fixture only (block body, then latest), 5 s of wrk.
-export PATH=/home/erigon/sdk/go1.27.1/bin:/home/erigon/go/bin:$PATH GOTOOLCHAIN=local
+export PATH=/usr/local/go/bin:/home/erigon/go/bin:$PATH GOTOOLCHAIN=local
 B2=/home/erigon/bench B=/home/erigon/bench E=/home/erigon/erigon DONE=CALLS
 . $B2/lib.sh
 S=$(sha $1) || fail "NO_REF $1"; L=$2
