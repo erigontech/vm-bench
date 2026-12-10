@@ -8,7 +8,10 @@ import json, os, sys
 from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
+skip = {l for l in (root / "run" / "calls-skip.txt").read_text().split("\n") if l and not l.startswith("#")}
 for p in sorted((root / "fixtures").glob("mainnet*/*.json")):
+    if p.parent.name + "/" + p.stem in skip:
+        continue
     fx = next(iter(json.load(open(p)).values()))
     tx, env = fx["transaction"], fx["env"]
     call = {"from": tx["sender"], "to": tx["to"], "gas": tx["gasLimit"][0], "value": tx["value"][0], "data": tx["data"][0]}

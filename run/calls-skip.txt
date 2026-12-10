@@ -1,0 +1,18 @@
+# Mainnet fixtures left out of the eth_call tier: at the pinned block (~/fair4/CALLS_PIN) they revert, run out of gas or their sender lacks funds,
+# because the state has moved on since their own block, and the node keeps no history that old.
+mainnet-edge-cases/19-2b1039fc-metamorpho-redeem-5046
+mainnet-edge-cases/22-efd056de-modexp-proof-verify
+mainnet-edge-cases/24-e312d0cf-morpho-bundle
+mainnet-edge-cases/25-3304e751-pendle-pt-swap
+mainnet-edge-cases/27-fbfd1a5e-poke-c4d6
+mainnet-edge-cases/28-86c02805-roles-exec-morpho
+mainnet-edge-cases/3-36e4e351-dispatch-oog-51KB
+mainnet-edge-cases/30-51290012-call-tree-depth9-2c5d
+mainnet-edge-cases/32-6ce64e43-seaport-fulfill-orders
+mainnet-edge-cases/33-15f8752b-v4-swap-usdc-weth
+mainnet-popular/0dc42698-usdc-transfer
+mainnet-popular/7559076e-161f1462-4.6M
+mainnet-popular/8a527e85-entrypoint-v07-handleops
+mainnet-popular/9be47a39-8feab81d
+mainnet-popular/b14bbe7b-4337084d
+mainnet-popular/eb4094b3-ccc88a9d
