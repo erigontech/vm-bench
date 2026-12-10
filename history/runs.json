@@ -3168,5 +3168,47 @@
     "shipped": [],
     "better": [],
     "worse": []
+  },
+  {
+    "date": "2026-12-10",
+    "old": "dcbb74548ab6ba63556cef145f0f23aea66f7893",
+    "new": "c4e876a1af149cd5e937642e211beaa258ecdb63",
+    "evm": {
+      "mgas": 1121.2,
+      "ratio": 0.848,
+      "best": "evmone",
+      "valid": 77,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.11"
+    },
+    "node": {
+      "mgas": 12771.2,
+      "ratio": 1.415,
+      "best": "nethermind",
+      "valid": 1073,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.9"
+    },
+    "nodebal": {
+      "mgas": 12416.4,
+      "ratio": 0.796,
+      "best": "reth",
+      "valid": 1161,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "glamsterdam-devnet@v8.1.4"
+    },
+    "note": "main 2026-12-09 c4e876a1af; nightly 12-09 23:15 to 12-10 00:04 UTC, peers 00:01; EVM x0.99; no node or BAL-on ratio, as 12-09 did not rerun them (last measured 12-08); the nightly measures once (no confirm.csv), so every family shift below is one night, unconfirmed; the node and BAL-on build's (*EVM).run moved from offset 32 to 0 (the EVM build stays at 32), so many node/BAL-on shifts are layout; failed rows: none (no errors.txt)",
+    "shipped": [
+      "EVM and state: #27429 EVM records trace-index addresses without a hook (https://github.com/erigontech/erigon/pull/27429); #27623 membatchwithdb cursors return memStore entries without a copy (https://github.com/erigontech/erigon/pull/27623); #27620 ignore a nonce written before a deletion in netAbsentDestruct (https://github.com/erigontech/erigon/pull/27620); #27547 remove EIP-4758 for Hegota devnet-0 (https://github.com/erigontech/erigon/pull/27547); #27516 remove the EIP-8272 recent-root pool policy (https://github.com/erigontech/erigon/pull/27516); the rest is CL, rpc, txpool, p2p, downloader, tests, CI and docs"
+    ],
+    "better": [
+      "one night, unconfirmed: EVM precompile identity_fixed_size x1.08, alt_bn128 x1.08, blake2f_benchmark x1.07, contract airdrop x1.06, push0_proxy x1.06, seaport x1.05 (no likely cause PR; #27429 is the only EVM-loop change); node jumpdests x1.32, jumpi_fallthrough x1.29, iszero x1.28, blobhash x1.16 and BAL-on jumpdests x1.27, jumpi_fallthrough x1.21, swap x1.18 (16), calldataload x1.17 (8): offset 32 to 0, mostly layout; BAL-on alt_bn128_benchmark x1.20 (5), return_revert x1.10 (10), modexp x1.05 (116); node modexp x1.05 (89), calldatacopy_from_origin x1.07 (48)"
+    ],
+    "worse": [
+      "one night, unconfirmed: EVM dupn x0.95, push x0.97; node swap x0.84 (16), jumps x0.85, returndatasize_zero x0.85, tstore x0.88 (4), pc_op x0.91, codesize x0.92, storage_access_cold x0.93 (14), log x0.96 (60); BAL-on pc_op x0.82, ext_account_query_cold x0.82 (2), selfbalance x0.84, slotnum x0.84, bn128_pairings_amortized x0.87; most of these are in layout-sensitive.txt and the offset moved; no node or BAL-on family falls 5% or more on two measured nights in a row"
+    ]
   }
 ]
