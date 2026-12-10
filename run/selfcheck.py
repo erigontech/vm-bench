@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fails (exit 1) when an erigon section's newest history snapshot is older than 36 h, when the newest eth_call run has a
+"""Fails (exit 1) when an erigon section's newest history snapshot is older than 36 h (eth_call: 26 h), when the newest eth_call run has a
 row both clients ran at the fixture's block where erigon's gasUsed differs from reth's, or another client's weekly
 "(measured <date>)" label on the page is older than 8 days, or a client failed a node-tier smoke test (SMOKE_FAIL in
 $SMOKE_REPORT, default ~/vm-bench-weekly.txt); writes the verdict to the marker file. A section listed in
@@ -16,6 +16,8 @@ marker = pathlib.Path(os.environ.get("SELFCHECK_MARKER", pathlib.Path.home() / "
 sections = {"EEST blocks": "blocktest.csv", "EEST sub-tests": "subtests.csv", "newPayload BAL-off": "node.csv",
             "newPayload BAL-on": "nodebal.csv", "eth_call": "calls.csv",
             "Goal: Lab win rate": "winrate.csv", "Goal: merged wins": "wins.csv"}
+# The eth_call nightly runs at 14:30 UTC and this check after midnight, so one missed night is only ~33 h old here.
+max_age_h = {"eth_call": 26}
 paused_file = root / "run" / "paused-sections.txt"
 paused = paused_file.read_text().split("\n") if paused_file.exists() else []
 paused = [name for name in paused if name in sections]
@@ -29,7 +31,7 @@ for name, f in sections.items():
         stale.append(f"{name}: no data")
         continue
     t = datetime.datetime.strptime(dirs[-1][:15], "%Y-%m-%dT%H%M").replace(tzinfo=datetime.timezone.utc)
-    if now - t > datetime.timedelta(hours=36):
+    if now - t > datetime.timedelta(hours=max_age_h.get(name, 36)):
         stale.append(f"{name}: {dirs[-1]} ({(now - t).total_seconds() / 3600:.0f} h)")
 calls = sorted(d for d in (root / "history").iterdir() if (d / "calls.csv").exists())
 if calls and "eth_call" not in paused:
