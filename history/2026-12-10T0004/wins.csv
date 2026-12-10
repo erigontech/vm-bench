@@ -1,0 +1,1 @@
+27395,2026-12-06T09:58:27Z,"execution/vm, execution/state: repeated calls skip the JUMPDEST cache lookup and the full read path","contract/counter           -22.6%   (revm2 is 2.0x faster now, was 2.5x)"
