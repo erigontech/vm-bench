@@ -1,0 +1,6 @@
+fixtures,tests-benchmark@v0.0.9
+erigon,main-6eb5bc7c15
+erigon-run64,32
+reth,v2.12.1
+nethermind,2.3.0
+geth,v1.17.11
