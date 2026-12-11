@@ -3210,5 +3210,47 @@
     "worse": [
       "one night, unconfirmed: EVM dupn x0.95, push x0.97; node swap x0.84 (16), jumps x0.85, returndatasize_zero x0.85, tstore x0.88 (4), pc_op x0.91, codesize x0.92, storage_access_cold x0.93 (14), log x0.96 (60); BAL-on pc_op x0.82, ext_account_query_cold x0.82 (2), selfbalance x0.84, slotnum x0.84, bn128_pairings_amortized x0.87; most of these are in layout-sensitive.txt and the offset moved; no node or BAL-on family falls 5% or more on two measured nights in a row"
     ]
+  },
+  {
+    "date": "2026-12-11",
+    "old": "c4e876a1af149cd5e937642e211beaa258ecdb63",
+    "new": "6eb5bc7c15794e0dc2230059f2b03ae5c0e8e8c8",
+    "evm": {
+      "mgas": 1135.6,
+      "ratio": 0.852,
+      "best": "evmone",
+      "valid": 76,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.11"
+    },
+    "node": {
+      "mgas": 12737.6,
+      "ratio": 1.399,
+      "best": "nethermind",
+      "valid": 1073,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.9"
+    },
+    "nodebal": {
+      "mgas": 12454.0,
+      "ratio": 0.925,
+      "best": "nethermind",
+      "valid": 1161,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "glamsterdam-devnet@v8.1.4"
+    },
+    "note": "main 2026-12-10 6eb5bc7c15; nightly 12-10 23:15 to 12-11 00:03 UTC, BAL-on peers from the weekly 01:26 re-run (best moved from reth to nethermind); EVM x1.01, node x1.00, BAL-on x1.00; the nightly measures once (no confirm.csv), so every family shift below is one night, unconfirmed; (*EVM).run moved again: node and BAL-on build 0 to 32, EVM build 32 to 0, so many shifts are layout; failed rows: none (no errors.txt)",
+    "shipped": [
+      "EVM and state: #27672 skip the JUMPDEST analysis of initcode when no PUSH precedes the target (https://github.com/erigontech/erigon/pull/27672); #27659 encode stored receipts without reflection (https://github.com/erigontech/erigon/pull/27659); #27660 hash list-root leaves with SumMany256 (https://github.com/erigontech/erigon/pull/27660); #27665 encode engine_newPayload results with jsongen (https://github.com/erigontech/erigon/pull/27665); #27546 clear transient storage before each system call (https://github.com/erigontech/erigon/pull/27546); #27646 remove the EIP-8253 nonce bump (https://github.com/erigontech/erigon/pull/27646); #27658 remove the experimental.bal flag, gate BAL on Amsterdam (https://github.com/erigontech/erigon/pull/27658); the rest is CL, rpc, txpool, p2p, downloader, tests and docs"
+    ],
+    "better": [
+      "one night, unconfirmed: node jumpdest_analysis x2.23 (6) and BAL-on x2.34 (9): #27672; BAL-on block_full_data x1.57 (2), ether_transfers x1.09 (60), node ether_transfers x1.07 (60): likely #27659 and #27660 (receipt encoding and receipts root); node swap x1.16 (16), jumps x1.15, returndatasize_zero x1.14 and BAL-on slotnum x1.19, bn128_pairings_amortized x1.18, jumps x1.17: offset 0 to 32, mostly layout (they fell on 12-10); no EVM family moves 3% or more"
+    ],
+    "worse": [
+      "one night, unconfirmed: node iszero x0.76, jumpdests x0.77, jumpi_fallthrough x0.82, tload x0.83 (4), p256verify x0.84 (3), calldatacopy_from_origin x0.90 (48); BAL-on jumpdests x0.77, selfdestruct_created x0.80 (2), codesize x0.85, calldataload x0.87 (8), calldatacopy_from_origin x0.93 (48); most are in layout-sensitive.txt or give back the 12-10 offset gains; no likely cause PR; no node or BAL-on family falls 5% or more on two measured nights in a row"
+    ]
   }
 ]
