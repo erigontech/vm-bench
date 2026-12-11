@@ -19,7 +19,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
 hist = root / "history"
-hidden = {"besu", "nimbus", "ethrex"}
+hidden = {"besu", "nimbus"}
 cachedValid = {l for l in (root / "run" / "cached-valid.txt").read_text().split("\n") if l and not l.startswith("#")}
 NOISE = "no CSV holds a per-night noise"
 gm = lambda xs: math.exp(sum(map(math.log, xs)) / len(xs))

@@ -29,11 +29,11 @@ run/subtests.sh main="$HOME/bin/erigon-evm" > results/st.csv 2> results/st.err &
 export BENCHMARKOOR=${BENCHMARKOOR:-$HOME/vm-bench-tools/benchmarkoor}
 latest() { curl -sfL "https://api.github.com/repos/$1/releases/latest" | jq -re .tag_name; }
 imgs=()
-for x in reth=paradigmxyz/reth=ghcr.io/paradigmxyz/reth nethermind=NethermindEth/nethermind=nethermind/nethermind geth=ethereum/go-ethereum=ethereum/client-go; do
+for x in reth=paradigmxyz/reth=ghcr.io/paradigmxyz/reth nethermind=NethermindEth/nethermind=nethermind/nethermind geth=ethereum/go-ethereum=ethereum/client-go ethrex=lambdaclass/ethrex=ghcr.io/lambdaclass/ethrex; do
 	IFS== read -r c repo img <<< "$x"
-	t=$(latest "$repo") && imgs+=("IMG_$c=$img:$t")
+	t=$(latest "$repo") && imgs+=("IMG_$c=$img:${t#v}")
 done
-env "${imgs[@]}" ERIGON_SRC=$src ORDER="erigon reth nethermind geth" run/node.sh > results/node-nightly.log 2>&1 || echo "node tier failed, see results/node-nightly.log" >> results/build-errors.txt
+env "${imgs[@]}" ERIGON_SRC=$src ORDER="erigon reth nethermind geth ethrex" run/node.sh > results/node-nightly.log 2>&1 || echo "node tier failed, see results/node-nightly.log" >> results/build-errors.txt
 # Rivals at their latest main/master, re-measured only when an image changed; before erigon, so erigon's run is the newest.
 BALFIX=${BALFIX:-$HOME/bench/balfix} ERIGON_SRC=$src run/rivals.sh > results/rivals-nightly.log 2>&1 || echo "rivals BAL-on run failed, see results/rivals-nightly.log" >> results/build-errors.txt
 BALFIX=${BALFIX:-$HOME/bench/balfix} ERIGON_SRC=$src ORDER=erigon run/nodebal.sh > results/nodebal-nightly.log 2>&1 || echo "BAL-on node tier failed, see results/nodebal-nightly.log" >> results/build-errors.txt

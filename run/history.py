@@ -6,7 +6,7 @@ import csv, json, math, os, re, sys
 from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
-hidden = {"besu", "nimbus", "ethrex"}
+hidden = {"besu", "nimbus"}
 # node-tier tests whose block repeats an earlier test's block: every client answers them with a quick VALID, so no mean may use them (BAL-off and BAL-on).
 cachedValid = {l for l in (root / "run" / "cached-valid.txt").read_text().split("\n") if l and not l.startswith("#")}
 runs = []
