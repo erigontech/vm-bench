@@ -1,0 +1,3 @@
+27692,2026-12-11T04:31:54Z,go.mod: bump mdbx-go to pass C handles to cgo as uintptr_t,TableScanningPrune                 -19.3%   win
+27659,2026-12-10T10:33:15Z,execution/types: encode stored receipts without reflection,3 logs                             -43.9%   0 -> 0
+27395,2026-12-06T09:58:27Z,"execution/vm, execution/state: repeated calls skip the JUMPDEST cache lookup and the full read path","contract/counter           -22.6%   (revm2 is 2.0x faster now, was 2.5x)"
