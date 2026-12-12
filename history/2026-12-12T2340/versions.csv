@@ -1,0 +1,9 @@
+fixtures,"EEST tests-glamsterdam-devnet@v8.1.4 tests/benchmark/compute, filled for Amsterdam at 150M gas with the geth glamsterdam-devnet-8 t8n"
+erigon,main-a4df68e1e7
+erigon-run64,32
+reth,main-bf41f74478 (ethpandaops/reth@0ece163ec86f1cf53689da1acc85f6f66760eb4a54075d9db5ece322c0f7c9b2)
+nethermind,main-9c2da8cc7b (ethpandaops/nethermind@95b4c07a504d8b4af45bae510be5ccebc146a0aaa3845edfb637bf90394e2586)
+geth,main-9faf70a4 (ethpandaops/geth@4fe3e191910d316b3530c5bba300052f9c1de2165f39670d72a9812d6fd7c2df)
+ethrex,main-8a3a9959b9 (ethpandaops/ethrex@4f3afbca103be4ce186cca5e90961da22766f3b0cad2576071a828a0028fa184)
+modes,"reth defaults; nethermind --FlatDb.Enabled=true --FlatDb.CompactionOffset=0 --FlatDb.MinReorgDepth=1024 --FlatDb.MaxReorgDepth=1024 --Blocks.ParallelExecution=true --Blocks.ParallelExecutionBatchRead=true; geth --cache.noprecompile --engine.maxreorgdepth=1024; ethrex --skip-genesis-validation --no-precompile-cache"
+missing,"14 of the 1177 tests are absent because filling them ran out of memory: blockhash (5), unchunkified_bytecode (7), bls12_pairing_uncachable with 24 pairs and block_full_access_list_and_data"
