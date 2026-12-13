@@ -3252,5 +3252,90 @@
     "worse": [
       "one night, unconfirmed: node iszero x0.76, jumpdests x0.77, jumpi_fallthrough x0.82, tload x0.83 (4), p256verify x0.84 (3), calldatacopy_from_origin x0.90 (48); BAL-on jumpdests x0.77, selfdestruct_created x0.80 (2), codesize x0.85, calldataload x0.87 (8), calldatacopy_from_origin x0.93 (48); most are in layout-sensitive.txt or give back the 12-10 offset gains; no likely cause PR; no node or BAL-on family falls 5% or more on two measured nights in a row"
     ]
+  },
+  {
+    "date": "2026-12-12",
+    "old": "6eb5bc7c15794e0dc2230059f2b03ae5c0e8e8c8",
+    "new": "b34960c0e7295cee0adaf80761febe77b8710850",
+    "evm": {
+      "mgas": 1144.4,
+      "ratio": 0.839,
+      "best": "evmone",
+      "valid": 76,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.11"
+    },
+    "node": {
+      "mgas": null,
+      "ratio": null,
+      "best": null,
+      "valid": null,
+      "noise": null,
+      "reason": "no erigon row in node.csv for this build",
+      "fixtures": "tests-benchmark@v0.0.9"
+    },
+    "nodebal": {
+      "mgas": 12433.9,
+      "ratio": 0.892,
+      "best": "nethermind",
+      "valid": 1161,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "glamsterdam-devnet@v8.1.4"
+    },
+    "note": "main 2026-12-11 b34960c0e7; nightly 12-11 23:14 to 23:43 UTC, BAL-on peers from the weekly 12-12 01:28 re-run; EVM x1.01, BAL-on x1.00; BAL-off node tier not measured: the reth release image could not be pulled (manifest unknown), and that stops the whole tier; the nightly measures once (no confirm.csv), so every family shift below is one night, unconfirmed; (*EVM).run offset did not move (EVM build 0, BAL-on build 32); failed rows: none besides the BAL-off tier",
+    "shipped": [
+      "EVM and state: #27674 HPH branch prefetch no longer blocks the fold (https://github.com/erigontech/erigon/pull/27674); #27204 check blob gas in headers and cache rejections for forkchoice retries (https://github.com/erigontech/erigon/pull/27204); #27704 hash execution requests without copying payloads (https://github.com/erigontech/erigon/pull/27704); #27687 encode stored frame receipts without reflection (https://github.com/erigontech/erigon/pull/27687); #27692 mdbx-go passes C handles to cgo as uintptr_t (https://github.com/erigontech/erigon/pull/27692); the rest is CL, rpc, txpool, p2p, downloader, tests, CI and docs"
+    ],
+    "better": [
+      "one night, unconfirmed: EVM blake2f_benchmark x1.33, blake2f_uncachable x1.30 (both fell on 12-11), return_revert x1.06; BAL-on jump_benchmark x1.19, jumpi_fallthrough x1.15, jumpis x1.15, tstore x1.14 (4), clz_diff x1.13, extcodecopy_warm x1.13 (5), return_revert x1.11 (10), codesize x1.11, storage_access_cold x1.03 (14); no likely cause PR"
+    ],
+    "worse": [
+      "one night, unconfirmed: EVM calldatasize x0.94, fibonacci x0.96; BAL-on slotnum x0.80 and jumps x0.83 (both rose on 12-11), block_full_data x0.91 (2), keccak_max_permutations x0.91, create x0.92 (20), jumpdest_analysis x0.92 (9), selfdestruct_existing x0.92 (2), log x0.94 (60), p256verify x0.95 (3); no likely cause PR; no BAL-on family falls 5% or more on two measured nights in a row"
+    ]
+  },
+  {
+    "date": "2026-12-13",
+    "old": "b34960c0e7295cee0adaf80761febe77b8710850",
+    "new": "a4df68e1e7d9db801ae94facf2efd23dd84f6597",
+    "evm": {
+      "mgas": 1141.4,
+      "ratio": 0.851,
+      "best": "evmone",
+      "valid": 76,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.11"
+    },
+    "node": {
+      "mgas": null,
+      "ratio": null,
+      "best": null,
+      "valid": null,
+      "noise": null,
+      "reason": "no erigon row in node.csv for this build",
+      "fixtures": "tests-benchmark@v0.0.9"
+    },
+    "nodebal": {
+      "mgas": 12339.0,
+      "ratio": 0.838,
+      "best": "reth",
+      "valid": 1161,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "glamsterdam-devnet@v8.1.4"
+    },
+    "note": "main 2026-12-12 a4df68e1e7; nightly 12-12 23:14 to 23:42 UTC, BAL-on peers from 12-12 23:40 (best moved from nethermind to reth); EVM x1.00, BAL-on x0.99; BAL-off node tier not measured: the reth release image could not be pulled (manifest unknown), and that stops the whole tier (second night); the nightly measures once (no confirm.csv), so every family shift below is one night, unconfirmed; (*EVM).run offset did not move (EVM build 0, BAL-on build 32); failed rows: none besides the BAL-off tier",
+    "shipped": [
+      "EVM and state: #27728 bump fastkeccak to clear finished lanes in the SumMany256 kernels (https://github.com/erigontech/erigon/pull/27728); #27732 blake2b keeps only F, hashing moves to x/crypto (https://github.com/erigontech/erigon/pull/27732); #27734 use upstream gammazero/workerpool (https://github.com/erigontech/erigon/pull/27734); the rest is CL, rpc, dependency bumps and CI"
+    ],
+    "better": [
+      "one night, unconfirmed: EVM selfbalance x1.06, calldatasize x1.06, sibling_frame_memory x1.05; BAL-on slotnum x1.20, selfdestruct_existing x1.13 (2), jumpdests x1.12, create x1.11 (20), clz_diff x1.10, extcodecopy_warm x1.07 (5), storage_access_cold_benchmark x1.07 (3), log x1.05 (60): most give back the 12-12 drops; no likely cause PR"
+    ],
+    "worse": [
+      "one night, unconfirmed: EVM returndatasize_nonzero x0.93, tx_context x0.93, push x0.93; BAL-on point_evaluation x0.79, jumpi_fallthrough x0.84, swap x0.89 (16), tload x0.89 (4), storage_access_warm_benchmark x0.90 (3), dup x0.91 (16), creates_reverting_initcode x0.91 (6), alt_bn128 x0.92 (22), contract_creation x0.93 (6); no likely cause PR",
+      "BAL-on, below 12-11 by 5% or more on both nights, no re-run yet: p256verify x0.95 then x0.82 of 12-11 (3, no likely cause PR); block_full_data stays at x0.91 (2), still x1.42 of 12-10; jumps x0.89, but 12-11 was its high night and it is back at the 12-09 level"
+    ]
   }
 ]
