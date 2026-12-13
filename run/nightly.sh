@@ -31,7 +31,9 @@ latest() { curl -sfL "https://api.github.com/repos/$1/releases/latest" | jq -re 
 imgs=()
 for x in reth=paradigmxyz/reth=ghcr.io/paradigmxyz/reth nethermind=NethermindEth/nethermind=nethermind/nethermind geth=ethereum/go-ethereum=ethereum/client-go ethrex=lambdaclass/ethrex=ghcr.io/lambdaclass/ethrex; do
 	IFS== read -r c repo img <<< "$x"
-	t=$(latest "$repo") && imgs+=("IMG_$c=$img:${t#v}")
+	t=$(latest "$repo") || continue
+	[ "$c" != ethrex ] || t=${t#v} # ethrex images are tagged without the v of the release
+	imgs+=("IMG_$c=$img:$t")
 done
 env "${imgs[@]}" ERIGON_SRC=$src ORDER="erigon reth nethermind geth ethrex" run/node.sh > results/node-nightly.log 2>&1 || echo "node tier failed, see results/node-nightly.log" >> results/build-errors.txt
 # Rivals at their latest main/master, re-measured only when an image changed; before erigon, so erigon's run is the newest.
