@@ -28,7 +28,7 @@ run() {
 	case ${names[$1]} in
 	geth) evm blocktest "$3" >/dev/null ;;
 	revme) revme blockchaintest "$3" >/dev/null ;;
-	nethermind) printf '%s\n' blocktests/eest/contract/fibonacci.json "$3" "" | "$NETHTEST" -b --parallelExecution false -x -j -n | { ! grep -q '"pass": false'; } ;;
+	nethermind) printf '%s\n' blocktests/eest/contract/fibonacci.json "$3" "" | "$NETHTEST" -b --bal-sequential -x -j -n | jq -es 'length == 2 and (add | all(.pass))' >/dev/null ;;
 	esac
 }
 # flushms: erigon's flush+commit in the last run, ms (as run/blocktest.sh)

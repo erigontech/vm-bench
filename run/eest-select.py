@@ -2,7 +2,7 @@
 """The first test of the chosen gas variant from every EEST benchmark blockchain-test file, repeated COPIES times (default 8)
 so that process start-up and genesis setup are a small share even for nethtest, goes to blocktests/eest/<category>/<name>.json (category = instruction, precompile or scenario), its no-block twin
 (same genesis, no blocks, post = pre) to blocktests/eest-twin/<category>/<name>.json.
-The copies run one after another in every runner (nethtest with --parallelExecution false).
+The copies run one after another in every runner (nethtest with --bal-sequential).
 usage: run/eest-select.py <fixtures dir of tests-benchmark@vX> [gas variant, default 150M] [copies, default 8]
 Works on both layouts: blockchain_tests/benchmark/compute/<category>/ (v0.0.7) and blockchain_tests/for_<fork>_at_0<gas>/compute/<category>/<module>/ (v0.0.9)."""
 import json, sys

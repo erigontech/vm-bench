@@ -30,11 +30,16 @@ up_evmone() {
 		echo "built with NATIVE=ON" > "$tmp/bin/evmone.build" &&
 		LD_LIBRARY_PATH=$tmp/lib "$tmp/bin/evmone" --version > /dev/null && rm -rf "$HOME/evmone" && mv "$tmp" "$HOME/evmone"
 }
+# The release's global.json names the .NET SDK it needs. A NuGet advisory on a package the release pins is a warning here, not an
+# error. The new build replaces the old one only if it runs with the options of run/subtests.sh.
 up_nethtest() {
 	local t src=$HOME/nethermind-src; t=$(latest NethermindEth/nethermind) || return 1
 	[ -d "$src" ] || git clone -q https://github.com/NethermindEth/nethermind "$src" || return 1
 	git -C "$src" fetch -q --tags origin && git -C "$src" checkout -q "$t" &&
-		dotnet build "$src/src/Nethermind/Nethermind.Test.Runner" -c Release -o "$HOME/nethtest.new" > "$HOME/nethtest-build.log" 2>&1 &&
+		curl -sfSL https://dot.net/v1/dotnet-install.sh | bash -s -- --jsonfile "$src/global.json" --install-dir "$DOTNET_ROOT" --no-path > "$HOME/nethtest-build.log" 2>&1 &&
+		rm -rf "$HOME/nethtest.new" &&
+		(cd "$src" && dotnet build src/Nethermind/Nethermind.Test.Runner -c Release -o "$HOME/nethtest.new" "-p:WarningsNotAsErrors=NU1901%3BNU1902%3BNU1903%3BNU1904") >> "$HOME/nethtest-build.log" 2>&1 &&
+		printf '%s\n' blocktests/eest/contract/fibonacci.json "" | "$HOME/nethtest.new/nethtest" -b --bal-sequential -x -j -n | jq -es 'length == 1 and (add | all(.pass))' > /dev/null &&
 		rm -rf "$HOME/nethtest" && mv "$HOME/nethtest.new" "$HOME/nethtest"
 }
 step "geth evm upgrade" up_geth
@@ -53,7 +58,7 @@ step "BAL-on node tier (reth nethermind geth besu ethrex nimbus)" env ERIGON_SRC
 # Sub-tests of the other clients; the nightly erigon run keeps their columns for 8 days.
 if step "sub-tests (geth revme nethermind)" run/subtests.sh geth revme nethermind > results/st-weekly.csv 2> results/st-weekly.err; then
 	step "sub-tests publish" run/subtests-publish.py results/st-weekly.csv "geth=geth $(evm --version | awk '{print $NF}')" \
-		"revme=revm $(cargo install --list | sed -n 's/^revme .*tag=\([^#]*\).*/\1/p')" "nethermind=nethermind $("$NETHTEST" --version)" > /dev/null
+		"revme=revm $(cargo install --list | sed -n 's/^revme .*tag=\([^#]*\).*/\1/p')" "nethermind=nethermind $("$NETHTEST" --version | awk '{print $NF}')" > /dev/null
 fi
 # Commit the snapshot alone, rebase it onto main, rebuild the page on the merged tree, push; a rejected push drops only the
 # page commit and tries again. The snapshot commit is never dropped.

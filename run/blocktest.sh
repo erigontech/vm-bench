@@ -22,7 +22,7 @@ case $client in
 	geth)       cmd=(evm blocktest) ;;
 	revme)      cmd=(revme blockchaintest) ;;
 	revm2)       cmd=(evm2 replay) ;;  # interpreter; a skipped test is a failure, or it would time as fast
-	nethermind) cmd=("${NETHTEST:-$HOME/nethtest/nethtest}" -b --parallelExecution false -x -j -n) ;;  # sequential EVM, like the others; file names on stdin
+	nethermind) cmd=("${NETHTEST:-$HOME/nethtest/nethtest}" -b --bal-sequential -x -j -n) ;;  # sequential EVM, like the others; file names on stdin
 	evmone)     cmd=("${EVMONE:-$HOME/evmone/bin/evmone}" test) ;;
 	# gevm checks postState account by account and computes no state root: its fixtures carry geth's post-state dump (gevm-fixtures.py)
 	gevm)       cmd=("${GEVM:-$HOME/bin/gevm-blocktest}") ;;
@@ -35,7 +35,7 @@ now() { perl -MTime::HiRes=time -e 'printf "%.0f", time * 1e3'; }
 # erigon arms print their FAIL lines to stderr (fd 3); evm blocktest exits 1 on a failed test
 exec 3>&2
 run() { case $client in
-	nethermind) printf '%s\n' "$@" "" | "${cmd[@]}" | { ! grep -q '"pass": false'; } ;;
+	nethermind) printf '%s\n' "$@" "" | "${cmd[@]}" | jq -es "length == $# and (add | all(.pass))" >/dev/null ;;
 	erigon*) local o rc; o=$("${cmd[@]}" "$1" 2>"$log"); rc=$?; grep -a FAIL <<< "$o" | cut -c1-300 >&3; return $rc ;;
 	revm2) "${cmd[@]}" "$1" | grep ' 0 skipped' >/dev/null ;;
 	*) "${cmd[@]}" "$1" >/dev/null ;;

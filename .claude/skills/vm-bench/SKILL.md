@@ -48,7 +48,7 @@ rebuilds the pre-state and computes two state roots per iteration, and evmone/ne
   is left out of the hero.
 - **Same work for every client.** One test per file, eight sequential copies of its 150M-gas block
   (`run/eest-select.py <fixtures> 150M 8`), so runners that parallelise a file's tests (nethtest, revme) cannot.
-  nethtest runs with `--parallelExecution false` (no BAL parallel execution). nethtest's ~3 s dotnet start-up is
+  nethtest runs with `--bal-sequential` (no BAL parallel execution). nethtest's ~3 s dotnet start-up is
   cancelled by timing the file and the twin in one process after a warm pass; so its twin/T is always high and only
   the 100 ms floor greys its cells.
 - **The EVM tier compares interpreters: one thread per client.** erigon runs with one exec worker (`EXEC3_WORKERS=1`
