@@ -3337,5 +3337,48 @@
       "one night, unconfirmed: EVM returndatasize_nonzero x0.93, tx_context x0.93, push x0.93; BAL-on point_evaluation x0.79, jumpi_fallthrough x0.84, swap x0.89 (16), tload x0.89 (4), storage_access_warm_benchmark x0.90 (3), dup x0.91 (16), creates_reverting_initcode x0.91 (6), alt_bn128 x0.92 (22), contract_creation x0.93 (6); no likely cause PR",
       "BAL-on, below 12-11 by 5% or more on both nights, no re-run yet: p256verify x0.95 then x0.82 of 12-11 (3, no likely cause PR); block_full_data stays at x0.91 (2), still x1.42 of 12-10; jumps x0.89, but 12-11 was its high night and it is back at the 12-09 level"
     ]
+  },
+  {
+    "date": "2026-12-14",
+    "old": "a4df68e1e7d9db801ae94facf2efd23dd84f6597",
+    "new": "dc2e58c41e07e78b7fed94cd6fbc1fb446c93002",
+    "evm": {
+      "mgas": 1144.7,
+      "ratio": 0.85,
+      "best": "evmone",
+      "valid": 76,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.11"
+    },
+    "node": {
+      "mgas": null,
+      "ratio": null,
+      "best": null,
+      "valid": null,
+      "noise": null,
+      "reason": "no erigon row in node.csv for this build",
+      "fixtures": "tests-benchmark@v0.0.9"
+    },
+    "nodebal": {
+      "mgas": 12548.4,
+      "ratio": 0.917,
+      "best": "nethermind",
+      "valid": 1161,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "glamsterdam-devnet@v8.1.4"
+    },
+    "note": "main 2026-12-13 dc2e58c41e; nightly 12-13 23:15 to 23:42 UTC, BAL-on peers from the weekly 12-14 01:28 re-run (best moved from reth to nethermind); EVM x1.00, BAL-on x1.02; BAL-off node tier not measured: the reth release image could not be pulled (manifest unknown), and that stops the whole tier (third night); the nightly measures once (no confirm.csv), so every family shift below is unconfirmed; (*EVM).run offset: BAL-on build 32 to 0, so many BAL-on shifts can be layout, EVM build stays at 0; failed rows: none besides the BAL-off tier",
+    "shipped": [
+      "EVM and state: #27723 faster EXP for power-of-two and even bases (https://github.com/erigontech/erigon/pull/27723); #27724 faster MODEXP inversion modulo common curve primes (https://github.com/erigontech/erigon/pull/27724); #27783 run masked opcode hooks on the fast path (https://github.com/erigontech/erigon/pull/27783); #27736 read blob hashes without decoding the txn (https://github.com/erigontech/erigon/pull/27736); #27684 eth_simulateV1 marks storage removal in memory (https://github.com/erigontech/erigon/pull/27684); the rest is CL, rpc, tests and CI"
+    ],
+    "better": [
+      "one night, unconfirmed: EVM push x1.16, calldataload x1.07, msize x1.07, gas_op x1.07, blobhash x1.06, pc_op x1.06; BAL-on codesize x1.27, p256verify x1.23 (3), selfdestruct_created x1.23 (2), point_evaluation x1.19, jumpdests x1.16, alt_bn128 x1.10 (22), swap x1.10 (16), calldatacopy_from_origin x1.07 (48): p256verify is back at its 12-11 level, many others give back the 12-13 drops; modexp x1.03 (116), maybe #27724; no other likely cause PR"
+    ],
+    "worse": [
+      "one night, unconfirmed: EVM selfbalance x0.90, sibling_frame_memory x0.90, slotnum x0.92, blake2f_uncachable x0.94; BAL-on returndatasize_zero x0.87, slotnum x0.87, selfdestruct_existing x0.88 (2), blake2f_benchmark x0.89 (4), dupn x0.89 (3), pc_op x0.90, bn128_pairings_amortized x0.90, modexp_uncachable x0.92 (3), block_context_ops x0.92 (8); no likely cause PR",
+      "below 12-12 by 5% or more on both nights, no re-run: BAL-on tload x0.89 then x0.78 of 12-12 (4; different rows fell each night), blake2f x0.93 then x0.80, prefetch_cold_storage x0.91 then x0.83, callvalue_from_origin x0.88 then x0.92 (2), gas_op x0.93 twice, dup x0.91 then x0.94 (16), jumpi_fallthrough x0.84 then x0.94, point_evaluation x0.79 then x0.93; EVM returndatasize_nonzero x0.93 then x0.94, tx_context x0.93 then x0.94; no likely cause PR"
+    ]
   }
 ]
