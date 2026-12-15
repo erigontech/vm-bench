@@ -3380,5 +3380,48 @@
       "one night, unconfirmed: EVM selfbalance x0.90, sibling_frame_memory x0.90, slotnum x0.92, blake2f_uncachable x0.94; BAL-on returndatasize_zero x0.87, slotnum x0.87, selfdestruct_existing x0.88 (2), blake2f_benchmark x0.89 (4), dupn x0.89 (3), pc_op x0.90, bn128_pairings_amortized x0.90, modexp_uncachable x0.92 (3), block_context_ops x0.92 (8); no likely cause PR",
       "below 12-12 by 5% or more on both nights, no re-run: BAL-on tload x0.89 then x0.78 of 12-12 (4; different rows fell each night), blake2f x0.93 then x0.80, prefetch_cold_storage x0.91 then x0.83, callvalue_from_origin x0.88 then x0.92 (2), gas_op x0.93 twice, dup x0.91 then x0.94 (16), jumpi_fallthrough x0.84 then x0.94, point_evaluation x0.79 then x0.93; EVM returndatasize_nonzero x0.93 then x0.94, tx_context x0.93 then x0.94; no likely cause PR"
     ]
+  },
+  {
+    "date": "2026-12-15",
+    "old": "dc2e58c41e07e78b7fed94cd6fbc1fb446c93002",
+    "new": "890fee6aa480c0fc08965420b0bf4275b34b22f7",
+    "evm": {
+      "mgas": 1130.7,
+      "ratio": 0.841,
+      "best": "evmone",
+      "valid": 76,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.11"
+    },
+    "node": {
+      "mgas": null,
+      "ratio": null,
+      "best": null,
+      "valid": null,
+      "noise": null,
+      "reason": "no erigon row in node.csv for this build",
+      "fixtures": "tests-benchmark@v0.0.9"
+    },
+    "nodebal": {
+      "mgas": 12470.0,
+      "ratio": 0.818,
+      "best": "reth",
+      "valid": 1161,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "glamsterdam-devnet@v8.1.4"
+    },
+    "note": "main 2026-12-14 890fee6aa4; nightly 12-14 23:16 to 23:44 UTC, BAL-on peers from 12-14 23:41 (best moved from nethermind to reth); EVM x0.99, BAL-on x0.99; BAL-off node tier not measured: the reth release image could not be pulled (manifest unknown), and that stops the whole tier (fourth night); the nightly measures once (no confirm.csv), so every family shift below is unconfirmed; (*EVM).run offset: EVM build 0 to 32, so many EVM shifts can be layout, BAL-on build stays at 0; failed rows: none besides the BAL-off tier",
+    "shipped": [
+      "EVM and state: #27743 speed up the struct logger per step (https://github.com/erigontech/erigon/pull/27743), tracer path only; #27834 use less RAM in race tests (https://github.com/erigontech/erigon/pull/27834); the rest is CL, rpc, txpool, tracing, tests and CI"
+    ],
+    "better": [
+      "one night, unconfirmed: EVM slotnum x1.24, selfbalance x1.23, returndatasize_zero x1.15, returndatasize_nonzero x1.09, codesize x1.08, blake2f_uncachable x1.08 (most give back the 12-13 drops); BAL-on blake2f x1.28, jumpdests x1.11, dupn x1.10 (3), storage_access_warm_benchmark x1.07 (3), jumps x1.07, returndatasize_zero x1.06, blobhash x1.06 (2), point_evaluation x1.06; no likely cause PR"
+    ],
+    "worse": [
+      "one night, unconfirmed: EVM jumpdests x0.63, ipsilon_JUMPDEST_n0 x0.81, ipsilon_loop_with_many_jumpdests x0.81, codecopy_benchmark x0.89, jumpi_fallthrough x0.89, calldatacopy_from_origin x0.91, gas_op x0.93, push x0.93, 24 more files x0.94 to x0.97 (EVM build offset moved 0 to 32); BAL-on clz_same x0.84, clz_diff x0.92, extcodecopy_warm x0.92 (5), ripemd160_uncachable x0.92 (4), codesize x0.94, contract_creation x0.94 (6), push_truncated_data x0.94 (6), calldatasize x0.95 (8), returndatacopy x0.95 (48), modexp x0.96 (116); no likely cause PR",
+      "BAL-on, below 12-13 by 5% or more on both nights, no re-run (both nights after the BAL-on offset moved 32 to 0): tload x0.87 twice (4), slotnum x0.87 twice, clz_same x0.94 then x0.79, pc_op x0.90 then x0.89, block_context_ops x0.92 then x0.90 (8), selfdestruct_existing x0.88 then x0.90 (2), bn128_pairings_amortized x0.90 then x0.91, p256verify_uncachable x0.92 then x0.91, prefetch_cold_storage x0.92 then x0.91, returndatasize_nonzero x0.94 then x0.91 (12), modexp_uncachable x0.92 twice (3), returndatasize_zero x0.87 then x0.92, blake2f_benchmark x0.89 then x0.92 (4), msize x0.94 twice (5), arithmetic x0.95 then x0.94 (9); EVM sibling_frame_memory x0.90 then x0.95; no likely cause PR"
+    ]
   }
 ]
