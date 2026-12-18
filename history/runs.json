@@ -3508,5 +3508,47 @@
       "one night, unconfirmed: EVM jumpdests x0.64, ipsilon_JUMPDEST_n0 x0.81, ipsilon_loop_with_many_jumpdests x0.81, nested_frame_state_access x0.84, selfbalance x0.88, push x0.90, jumpi_fallthrough x0.90, 17 more files x0.91 to x0.95 (same pattern as 12-14, the last night at EVM offset 32); BAL-on tstore x0.86 (4), comparison x0.92 (5), msize x0.92 (5), keccak_max_permutations x0.93, calldatacopy_from_origin x0.94 (48); no likely cause PR",
       "5% or more down on both 12-15 and 12-16, no re-run, offset moved on the second night: EVM calldataload_chained x0.94 then x0.89; BAL-on jumpdests x0.93 then x0.74, jumpi_fallthrough x0.92 then x0.91, blake2f x0.93 then x0.90; no likely cause PR"
     ]
+  },
+  {
+    "date": "2026-12-18",
+    "old": "4fdb288e562aa4f34ca352363f87d2f614066318",
+    "new": "9e1403b1bf9bfffa1335b420fac0a25d9a47a2c2",
+    "evm": {
+      "mgas": 1150.9,
+      "ratio": 0.856,
+      "best": "evmone",
+      "valid": 76,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.11"
+    },
+    "node": {
+      "mgas": null,
+      "ratio": null,
+      "best": null,
+      "valid": null,
+      "noise": null,
+      "reason": "no erigon row in node.csv for this build",
+      "fixtures": "tests-benchmark@v0.0.9"
+    },
+    "nodebal": {
+      "mgas": 12543.0,
+      "ratio": 1.08,
+      "best": "nethermind",
+      "valid": 1161,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "glamsterdam-devnet@v8.1.4"
+    },
+    "note": "main 2026-12-17 9e1403b1bf; nightly 12-17 23:15 to 23:43 UTC, BAL-on peers from the weekly peer run at 12-18 01:30 (release and devnet-8 images, best moved from reth to nethermind, so the BAL-on ratio change is mostly the peers); EVM Mgas/s x1.02, BAL-on Mgas/s x1.00; BAL-off node tier not measured: the reth release image could not be pulled (manifest unknown), seventh night; the nightly measures once (no confirm.csv), so every family shift below is unconfirmed; (*EVM).run offset: EVM build 32 to 0, BAL-on build 32 to 0, so most shifts can be layout; failed rows: none besides the BAL-off tier",
+    "shipped": [
+      "EVM and state: #27881 check a partial code read against a removed account (https://github.com/erigontech/erigon/pull/27881); commitment: #27903 prefetch displaced leaf values in the HPH branch prefetch (https://github.com/erigontech/erigon/pull/27903); #27922 compute Block.Size from the encoding lengths (https://github.com/erigontech/erigon/pull/27922); #27615 replace EIP-8298 with EIP-7851 for Hegota devnet-0 (https://github.com/erigontech/erigon/pull/27615), Hegota path only; the rest is CL, txpool, p2p, tests and docs"
+    ],
+    "better": [
+      "one night, unconfirmed: EVM jumpdests x1.56, nested_frame_state_access x1.19, calldataload_chained x1.13, jumpi_fallthrough x1.11, mcopy x1.10, push_truncated_data x1.10, 14 more files x1.05 to x1.09 (give back the 12-16 drops at offset 32); BAL-on jumpdests x1.33, identity x1.20, jumpi_fallthrough x1.19, tstore x1.16 (4), prefetch_cold_storage x1.16, blobhash x1.11 (2), modexp_length_above_upper_bound x1.10 (3), calldataload x1.08 (8), calldatacopy_from_origin x1.07 (48); no likely cause PR"
+    ],
+    "worse": [
+      "one night, unconfirmed: EVM call_context.call_frame_context_ops x0.89, gas_op x0.93, codesize x0.94, tx_context.call_frame_context_ops x0.95 (give back the 12-16 gains); BAL-on jumps x0.78, codesize x0.82, bn128_pairings_amortized x0.85, jumpis x0.89, gas_op x0.89, extcodecopy_warm x0.90 (5), swap x0.91 (16), dup x0.92 (16), create x0.93 (20), creates_reverting_initcode x0.93 (6), ripemd160 x0.93, jump_benchmark x0.93; no likely cause PR; no family is 5% or more down on both 12-16 and 12-17"
+    ]
   }
 ]
