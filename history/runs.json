@@ -3550,5 +3550,47 @@
     "worse": [
       "one night, unconfirmed: EVM call_context.call_frame_context_ops x0.89, gas_op x0.93, codesize x0.94, tx_context.call_frame_context_ops x0.95 (give back the 12-16 gains); BAL-on jumps x0.78, codesize x0.82, bn128_pairings_amortized x0.85, jumpis x0.89, gas_op x0.89, extcodecopy_warm x0.90 (5), swap x0.91 (16), dup x0.92 (16), create x0.93 (20), creates_reverting_initcode x0.93 (6), ripemd160 x0.93, jump_benchmark x0.93; no likely cause PR; no family is 5% or more down on both 12-16 and 12-17"
     ]
+  },
+  {
+    "date": "2026-12-19",
+    "old": "9e1403b1bf9bfffa1335b420fac0a25d9a47a2c2",
+    "new": "70f6f0a4974da57125639622c9d9fbfae28647d6",
+    "evm": {
+      "mgas": 1160.4,
+      "ratio": 0.828,
+      "best": "evmone",
+      "valid": 77,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.11"
+    },
+    "node": {
+      "mgas": null,
+      "ratio": null,
+      "best": null,
+      "valid": null,
+      "noise": null,
+      "reason": "no erigon row in node.csv for this build",
+      "fixtures": "tests-benchmark@v0.0.9"
+    },
+    "nodebal": {
+      "mgas": 12211.0,
+      "ratio": 0.902,
+      "best": "nethermind",
+      "valid": 1161,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "glamsterdam-devnet@v8.1.4"
+    },
+    "note": "main 2026-12-18 70f6f0a497; nightly 12-18 23:12 to 23:43 UTC, BAL-on peers from the weekly peer run at 12-19 01:28 (release and devnet-8 images; best stays nethermind, the BAL-on ratio change is mostly the peers); EVM Mgas/s x1.01, BAL-on Mgas/s x0.97; BAL-off node tier not measured: the reth release image could not be pulled (manifest unknown), eighth night; the nightly measures once (no confirm.csv), so every family shift below is unconfirmed; (*EVM).run offset: EVM build stays at 0 (EVM shifts are not layout), BAL-on build 0 to 32, so many BAL-on shifts can be layout; failed rows: none besides the BAL-off tier",
+    "shipped": [
+      "EVM and state: #27332 verify code hashes and preserve JUMPDEST cache reuse (https://github.com/erigontech/erigon/pull/27332), changes the interpreter loop; #27931 bump uint256 to 0bd188c (https://github.com/erigontech/erigon/pull/27931); #27981 reject a deploy frame when the sender already has code (https://github.com/erigontech/erigon/pull/27981), frame transactions only; commitment: #28011 size the branchcache tail once (https://github.com/erigontech/erigon/pull/28011); #28046 schedule Glamsterdam on mainnet (https://github.com/erigontech/erigon/pull/28046); the rest is CL, RPC, db, txpool, tests and docs"
+    ],
+    "better": [
+      "one night, unconfirmed: EVM mod_arithmetic x1.84, return_revert x1.12, blake2f_uncachable x1.07, callvalue_from_call x1.06, push_truncated_data x1.05, call_context.call_frame_context_ops x1.05; BAL-on codesize x1.27, tload x1.26 (4), mod_arithmetic x1.21 (8), create x1.15 (20), gas_op x1.15, selfdestruct_initcode x1.14 (3), bn128_pairings_amortized x1.12, extcodecopy_warm x1.12 (5), creates_reverting_initcode x1.06 (6), creates_collisions x1.06 (2); likely cause of mod_arithmetic: #27931 uint256 bump (https://github.com/erigontech/erigon/pull/27931); the other BAL-on gains give back the 12-17 drops"
+    ],
+    "worse": [
+      "one night, unconfirmed: EVM at the same offset blockhash x0.80, pc_op x0.84, msize x0.86, slotnum x0.87, gas_op x0.88, block_context_ops x0.90, push x0.90, dupn x0.91, returndatasize_zero x0.92, blobhash x0.92, codesize x0.94, 15 more files x0.94 to x0.97, likely cause #27332 (https://github.com/erigontech/erigon/pull/27332); BAL-on jumpdests x0.72, iszero x0.76, jumpi_fallthrough x0.78, identity x0.81, not_op x0.82, callvalue_from_origin x0.82 (2), jump_benchmark x0.84, blake2f_uncachable x0.88 (4), bitwise x0.88 (7), bls12_g2_msm x0.88 (4), calldatacopy_from_origin x0.90 (48), mcopy x0.91 (48), memory_access x0.93 (90), 36 more families x0.90 to x0.97; BAL-on jump_benchmark and jumpis are down on 12-17 and 12-18, but on 12-17 they only gave back the 12-16 offset-32 gain (within 3% of 12-15), so no family is 5% or more down two nights in a row"
+    ]
   }
 ]
