@@ -818,5 +818,10 @@ markToc();
 for (const ph of document.querySelectorAll(".lazy")) lazyIO.observe(ph);
 // Slugs of renamed headings, so links shared before the rename still land.
 const oldSlugs = { "evm-eest-benchmark-blocks": "eest-benchmark-scenario", "node-newpayload-mgas-s": "newpayload-bal-off", "node-bal-off-newpayload-mgas-s": "newpayload-bal-off", "node-bal-on-newpayload-mgas-s": "newpayload-bal-on" };
-if (globalThis.location?.hash) { const h = location.hash.slice(1); if (h.startsWith("j-")) reveal(h); document.getElementById(oldSlugs[h] ?? h)?.scrollIntoView(); }
+// A heading link builds the table under it now: after the jump the lazy observer may not fire, and the reader sees an empty box.
+const openHash = () => { const h = location.hash.slice(1); if (h.startsWith("j-")) reveal(h); const el = document.getElementById(oldSlugs[h] ?? h), next = (el?.closest("h2, h3, h4") ?? el)?.nextElementSibling;
+  if (next?.tagName === "DETAILS") { next.open = true; for (const ph of next.querySelectorAll(".lazy")) { lazyIO.unobserve(ph); build(ph); } }
+  el?.scrollIntoView(); };
+if (globalThis.location?.hash) openHash();
+addEventListener("hashchange", openHash);
 </script>
