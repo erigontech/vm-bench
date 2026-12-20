@@ -3592,5 +3592,47 @@
     "worse": [
       "one night, unconfirmed: EVM at the same offset blockhash x0.80, pc_op x0.84, msize x0.86, slotnum x0.87, gas_op x0.88, block_context_ops x0.90, push x0.90, dupn x0.91, returndatasize_zero x0.92, blobhash x0.92, codesize x0.94, 15 more files x0.94 to x0.97, likely cause #27332 (https://github.com/erigontech/erigon/pull/27332); BAL-on jumpdests x0.72, iszero x0.76, jumpi_fallthrough x0.78, identity x0.81, not_op x0.82, callvalue_from_origin x0.82 (2), jump_benchmark x0.84, blake2f_uncachable x0.88 (4), bitwise x0.88 (7), bls12_g2_msm x0.88 (4), calldatacopy_from_origin x0.90 (48), mcopy x0.91 (48), memory_access x0.93 (90), 36 more families x0.90 to x0.97; BAL-on jump_benchmark and jumpis are down on 12-17 and 12-18, but on 12-17 they only gave back the 12-16 offset-32 gain (within 3% of 12-15), so no family is 5% or more down two nights in a row"
     ]
+  },
+  {
+    "date": "2026-12-20",
+    "old": "70f6f0a4974da57125639622c9d9fbfae28647d6",
+    "new": "dd348a049a9653bf9cfd151ccf88914c86140502",
+    "evm": {
+      "mgas": 1138.6,
+      "ratio": 0.83,
+      "best": "evmone",
+      "valid": 77,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.11"
+    },
+    "node": {
+      "mgas": 12497.5,
+      "ratio": 1.401,
+      "best": "nethermind",
+      "valid": 1073,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.9"
+    },
+    "nodebal": {
+      "mgas": 12186.8,
+      "ratio": 0.736,
+      "best": "reth",
+      "valid": 1161,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "glamsterdam-devnet@v8.1.4"
+    },
+    "note": "main 2026-12-19 dd348a049a; nightly 12-19 23:16 to 12-20 00:15 UTC; BAL-on peers from tonight's run of the reth, nethermind, geth and ethrex main images (best moved from nethermind to reth, so the BAL-on ratio change is the peers); EVM Mgas/s x0.98, BAL-on Mgas/s x1.00; BAL-off node tier measured again (first time since 12-11, the previous entry has no BAL-off numbers, so no ratio); the nightly measures once (no confirm.csv), so every family shift below is unconfirmed; (*EVM).run offset: EVM build stays at 0, BAL-on build 32 to 0, BAL-off build 32 (12-10) to 0, so many shifts can be layout; failed rows: none (errors.txt only repeats the 12-18 BAL-off failure)",
+    "shipped": [
+      "EVM and state: #28082 decide EIP-161 removals from tracked reads (https://github.com/erigontech/erigon/pull/28082); #27888 an in-memory storage wipe hides the v3 storage root (https://github.com/erigontech/erigon/pull/27888); commitment: #28057 one worker context per goroutine, lazy collectors (https://github.com/erigontech/erigon/pull/28057); the rest is CL, RPC, cmd, CI and dependency bumps"
+    ],
+    "better": [
+      "one night, unconfirmed: EVM block_context_ops x1.08, returndatasize_zero x1.05, slotnum x1.04, gas_op x1.03; BAL-on jumpdests x1.38, not_op x1.23, jumpi_fallthrough x1.20, identity_uncachable x1.15 (3), bitwise x1.13 (7), log x1.13 (60), jump_benchmark x1.12, 18 more families x1.03 to x1.09 (most give back the 12-18 drops); BAL-off vs 12-10: selfbalance x1.26 (2), jumpdests x1.25, mod_arithmetic x1.19 (8), block_full_data x1.18 (2), callvalue_from_call x1.13 (2), 9 more x1.04 to x1.09; no likely cause PR"
+    ],
+    "worse": [
+      "unconfirmed: EVM jumpdests x0.88, deploy_then_interact x0.89, mixed_dependency_graph x0.90, parallel_execution_serial_chain x0.90, push_truncated_data x0.93, 15 more files x0.95 to x0.97; BAL-on gas_op x0.76, block_context_ops x0.84 (8), slotnum x0.84, codesize x0.86, alt_bn128 x0.88 (22), dup x0.90 (16), create x0.92 (20), 26 more families x0.90 to x0.97; BAL-off vs 12-10: blobhash x0.79 (2), clz_diff x0.84, block_context_ops x0.85 (8), dup x0.86 (16), gas_op x0.86, 42 more x0.87 to x0.97; down 5% or more on both 12-18 and 12-19 (BAL-on, offset 0 to 32 to 0, so not layout): identity_fixed_size x0.91 then x0.85 (4), returndatasize_zero x0.90 then x0.86, blobhash x0.94 then x0.93 (2), selfdestruct_created x0.95 then x0.94 (2); possible cause #28082 (https://github.com/erigontech/erigon/pull/28082), not checked"
+    ]
   }
 ]
