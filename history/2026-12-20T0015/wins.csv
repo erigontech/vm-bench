@@ -1,0 +1,2 @@
+27723,2026-12-13T05:22:49Z,execution/vm: faster EXP for power-of-two and even bases,256^20           -59%
+27724,2026-12-13T05:21:34Z,execution/vm: faster MODEXP inversion modulo common curve primes,"BN254 r, zero-padded            -89%"
