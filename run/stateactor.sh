@@ -123,11 +123,14 @@ YML
 	BENCHMARKOOR_RUNNER_CLEANUP_ON_START=false timeout "${4:-6h}" sudo -n "$LAUNCHER" "$CPUSET" run \
 		--config "$B/global.yaml" --config "$B/runner.yaml" --config "$C/global.yaml" --config "$D/runner-$2.yaml" \
 		--config "$D/clients-$2.yaml" --config "$cfg" --limit-instance-id "$1-bal-full" > "$D/run-$2.log" 2>&1
-	echo "=== $2 rc=$? $(summary "$D/run-$2.log") $(date -u +%T)"
+	local rc=$? bin
+	bin=$(grep -ohm1 'git_commit=[0-9a-f]\{12\}' "$out"/runs/*/container.log 2> /dev/null | head -1 | cut -d= -f2)
+	echo "=== $2 rc=$rc bin=${bin:-none} $(summary "$D/run-$2.log") $(date -u +%T)"
+	[ $1 != erigon ] || [[ $ERIGON_IMAGE != vm-bench-erigon:* ]] || [ "$bin" = "${ERIGON_IMAGE##*:}" ] || fail "SHA_MISMATCH $2 image=$ERIGON_IMAGE bin=${bin:-none}"
 	sudo -n rm -rf "${D:?}/overlay"
 }
 
-SMOKE=${SMOKE:-$(find "$FX" -name '*.json' -path '*blockchain_tests*' ! -path '*/.meta/*' | sort | head -1 | xargs basename | sed 's/\.json$//')}
+SMOKE=${SMOKE:-$(jq -r 'keys[0]' "$(find "$FX" -name '*.json' -path '*blockchain_tests*' ! -path '*/.meta/*' ! -path '*/pre_run/*' | sort | head -1)")}
 ok=""
 for c in $ORDER; do
 	if smoke $c "$SMOKE" 1h; then ok="$ok $c"; else sed "s/\x1b\[[0-9;]*m//g" "$D/run-smoke-$c.log" | grep -iE "error|fail|invalid" | tail -8; fi
