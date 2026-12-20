@@ -205,6 +205,39 @@ BENCHMARKOOR=<benchmarkoor>/bin/benchmarkoor ERIGON_SRC=<erigon checkout> CPUSET
   node tier cell by cell (Amsterdam reprices gas), and not the large-state number. 14 of the 1177 tests are absent:
   filling them ran out of memory.
 
+## State-actor suites
+
+The suites [benchmarkoor.core.ethpandaops.io/suites](https://benchmarkoor.core.ethpandaops.io/suites) lists, run from the
+upstream [benchmarkoor-tests](https://github.com/ethpandaops/benchmarkoor-tests) configs, so erigon is measured on the
+same blocks and the same state as there:
+
+| suite | `run/stateactor.sh` | state | fork | tests |
+|---|---|---|---|---|
+| state-actor-glamsterdam-compute-full | `gl-compute` | state-actor/v2 | amsterdam | 1774 |
+| state-actor-glamsterdam-stateful-full | `gl-stateful` | state-actor/v2 | amsterdam | 370 |
+| state-actor-hegota-devnet-0-compute | `he-compute` | state-actor/v3 | bogota | 30 |
+| state-actor-hegota-devnet-0-stateful | `he-stateful` | state-actor/v3 | bogota | 100 |
+
+```
+ERIGON_SRC=<erigon checkout> ERIGON_REF=main run/stateactor.sh gl-compute    # ORDER="erigon reth" PASSES=2 by default
+```
+
+- State: each client's own state-actor datadir, built by the upstream `datadirs/state-actor/<v2|v3>/builder.yaml` (seed 42,
+  350 GB target; ~520 GB for erigon, ~590 GB for reth) into `$STATE/<v2|v3>/<client>` on first use. It needs a recent
+  benchmarkoor (`BUILDER`). The fixtures expect the genesis state root in the release's `state-actor-manifest.json`; the
+  datadir's own manifest must show the same root.
+- Fixtures: the release the suite's runner file names, downloaded once into `$FX/<suite>`.
+- Run: the upstream run config (datadir, context, test-source runner and `clients.yaml` files, so the client flags are
+  upstream's), then the lab overrides: overlayfs over the datadir instead of schelk, docker instead of podman, the lab cpuset
+  `3,11,4,12,5,13,6,14,7,15` with the 3.6 GHz cpufreq lock and 32 GB, no live reporting or upload. Runs go through the cpufreq
+  launcher `LAUNCHER` under `/tmp/n5bench.lock` and then `/tmp/bench.lock`. Erigon is `make erigon` at `ERIGON_REF`, other
+  clients are the `clients.yaml` images pinned to the digest pulled at the start (the log prints it).
+- Method: every client smokes one test, then `PASSES` passes over the suite in `ORDER` and reversed. A test counts for a
+  client when it passed in every pass; `stateactor.csv` holds Mgas/s of the test block per test and client, and the log ends
+  with the geomean over the tests every client passed.
+- Hegota: erigon main has no `--override.bogota` (upstream runs erigontech/erigon#27974 on the hegota-devnet-0 branch),
+  and the hegota-devnet-0 EIP work is not merged into main, so `he-*` does not run on main yet.
+
 ## RPC workloads
 
 `workloads/<name>/` is a request corpus anyone can replay against their own mainnet node: `requests.jsonl` (one
