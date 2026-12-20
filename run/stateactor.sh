@@ -6,48 +6,60 @@
 #   gl-stateful  state-actor-glamsterdam-stateful-full   state-actor/v2, amsterdam
 #   he-compute   state-actor-hegota-devnet-0-compute     state-actor/v3, bogota
 #   he-stateful  state-actor-hegota-devnet-0-stateful    state-actor/v3, bogota
-# Missing state-actor datadirs ($STATE/<v2|v3>/<client>, ~520-590 GB each) are built with BUILDER and missing fixtures are
-# downloaded from the release the suite's runner file names. Every client smokes <smoke filter> first (one test); then PASSES
-# passes over <filter> (default all tests), clients in ORDER and reversed, then run/stateactor-csv.py.
-# Env: ORDER (default "erigon reth"), PASSES (1|2, default 2), STATE, FX, BT (benchmarkoor-tests checkout), BUILDER (a recent
-# benchmarkoor for the datadir build), LAUNCHER (run-with-cpufreq-lock of an installed toolchain), CPUSET, MEMORY, BOX_LOCK,
-# ERIGON_REF (fetch and check out this ref of ERIGON_SRC first), plus run/node-lib.sh's.
+# Before the box locks (not timed): missing fixtures are downloaded from the release the suite's runner file names, missing
+# state-actor datadirs ($STATE/<v2|v3>/<client>) are built by run/stateactor-build.sh and the erigon image is built; every
+# datadir's state root must equal the root the fixtures were filled on. Then, under /tmp/n5bench.lock and /tmp/bench.lock,
+# every client smokes <smoke filter> (one test), then PASSES passes over <filter> (default all tests), clients in ORDER and
+# reversed, then run/stateactor-csv.py.
+# Env: ORDER (default "erigon reth"), PASSES (1|2, default 2), STATE, FX, BT (benchmarkoor-tests checkout), LAUNCHER
+# (run-with-cpufreq-lock of an installed benchmarkoor toolchain), CPUSET, MEMORY, BOX_LOCK, ERIGON_SRC + ERIGON_REF (fetch and
+# check out this ref first) or ERIGON_IMAGE, plus run/node-lib.sh's.
+set -uo pipefail
 SUITE=${1:?suite: gl-compute|gl-stateful|he-compute|he-stateful} FILTER=${2:-} SMOKE=${3:-}
 case $SUITE in
 gl-*) SNAP=v2 SUB=state-actor/v2/glamsterdam-forks-bogota ;;
 he-*) SNAP=v3 SUB=state-actor/v3/hegota-devnet-0 ;;
 *) echo "unknown suite $SUITE"; exit 1 ;;
 esac
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
 TYPE=${SUITE#*-} TIER=sa-$SUITE ORDER=${ORDER:-"erigon reth"} PASSES=${PASSES:-2} PASS_TIMEOUT=${PASS_TIMEOUT:-14h}
 STATE=${STATE:-$HOME/sa/state} FX=${FX:-$HOME/sa/fx}/$SUITE BT=${BT:-$HOME/sa/benchmarkoor-tests} BT_REF=${BT_REF:-a88d040}
-BUILDER=${BUILDER:-$HOME/sa/bin/benchmarkoor} WORK=${WORK:-results/stateactor}
+WORK=${WORK:-$ROOT/results/stateactor}
 LAUNCHER=${LAUNCHER:-/usr/local/libexec/benchmarkoor/84959fda12c81ce95b31d5f3a2bc38604334b13c98f54b35e43ce3687ef71d3f/run-with-cpufreq-lock}
 CPUSET=${CPUSET:-3,11,4,12,5,13,6,14,7,15} BENCHMARKOOR=${BENCHMARKOOR:-$(dirname "$LAUNCHER")/benchmarkoor}
-exec 8> "${BOX_LOCK:-/tmp/n5bench.lock}"; flock 8 # the box lock first, then node-lib takes BENCH_LOCK (/tmp/bench.lock)
+ERIGON_BASE=${ERIGON_BASE:-ethpandaops/erigon:glamsterdam-devnet-7@sha256:4023a007fe974301277fdcae8446e4c1c491dfefc92c762a81b70aaadb32d535}
 git -C "$BT" checkout -q "$BT_REF" || { echo "BT_REF $BT_REF not in $BT"; exit 1; }
 C=$BT/configs/contexts/repricing/$SUB R=$C/test-source.$TYPE.runner.yaml
-[ -n "${ERIGON_REF:-}" ] && { git -C "$ERIGON_SRC" fetch -q origin "$ERIGON_REF" && git -C "$ERIGON_SRC" checkout -q --detach FETCH_HEAD || exit 1; }
-declare -A IMG
-for c in $ORDER; do [ $c = erigon ] || IMG[$c]=$(awk -v c=$c '$2=="client:" && $3==c {f=1} f && $1=="image:" {print $2; exit}' "$C/clients.yaml"); done
-. "$(dirname "$0")/node-lib.sh"
-echo "suite=$SUITE $SUB $TYPE benchmarkoor-tests=$(git -C "$BT" rev-parse --short HEAD) filter=${FILTER:-all} passes=$PASSES"
+mkdir -p "$WORK"
 
 # Fixtures: the runner file's release tarball (or its parts, joined), unpacked once into $FX.
 if [ ! -d "$FX/benchmarkoor-build-artifacts" ]; then
 	mkdir -p "$FX" && rm -f "$FX/fx.tar.gz"
-	for u in $(grep -oE 'https://[^ ]+\.tar\.gz(\.part-[0-9]+)?' "$R"); do curl -sfL "$u" >> "$FX/fx.tar.gz" || fail "FIXTURE_FAIL $u"; done
-	tar xzf "$FX/fx.tar.gz" -C "$FX" && rm "$FX/fx.tar.gz" || fail "FIXTURE_FAIL untar"
+	for u in $(grep -oE 'https://[^ ]+\.tar\.gz(\.part-[0-9]+)?' "$R"); do curl -sfL "$u" >> "$FX/fx.tar.gz" || { echo "FIXTURE_FAIL $u"; exit 1; }; done
+	tar xzf "$FX/fx.tar.gz" -C "$FX" && rm "$FX/fx.tar.gz" || { echo "FIXTURE_FAIL untar"; exit 1; }
 fi
-echo "fixtures $FX $(find "$FX" -name '*.json' -path '*blockchain_tests*' | wc -l) files"
-# Datadirs: the upstream state-actor build of each client, with the box locks held.
+WANT=$(jq -r .result.state_root "$FX"/benchmarkoor-build-artifacts/state-actor/*/state-actor-manifest.json | head -1)
 for c in $ORDER; do
-	[ -f "$STATE/$SNAP/$c/state-actor-manifest.json" ] && continue
-	echo "build $SNAP $c $(date -u +%T)"
-	printf 'global:\n  env:\n    STATE_DIR: %s\nbuilder:\n  cleanup_on_start: false\n  state_actor:\n    container_runtime: docker\n' "$STATE/$SNAP" > "$D/build-$c.yaml"
-	B=$BT/configs/datadirs/state-actor/$SNAP
-	BENCHMARKOOR_BUILDER_CLEANUP_ON_START=false timeout 10h "$BUILDER" build --config "$B/global.yaml" --config "$B/builder.yaml" \
-		--config "$D/build-$c.yaml" --limit-state-actor-target=$c > "$D/build-$c.log" 2>&1 || fail "STATE_BUILD_FAIL $c" "$D/build-$c.log"
+	M=$STATE/$SNAP/$c/state-actor-manifest.json
+	[ -f "$M" ] || STATE=$STATE BT=$BT "$ROOT/run/stateactor-build.sh" $SNAP $c || { echo "STATE_BUILD_FAIL $c"; exit 1; }
+	[ "$(jq -r .result.state_root "$M")" = "$WANT" ] || { echo "STATE_ROOT_MISMATCH $c $(jq -r .result.state_root "$M") want $WANT"; exit 1; }
 done
+if [ -z "${ERIGON_IMAGE:-}" ]; then # node-lib.sh would build it under the bench lock
+	[ -n "${ERIGON_REF:-}" ] && { git -C "$ERIGON_SRC" fetch -q origin "$ERIGON_REF" && git -C "$ERIGON_SRC" checkout -q --detach FETCH_HEAD || exit 1; }
+	git -C "$ERIGON_SRC" diff --quiet HEAD || { echo "DIRTY $ERIGON_SRC"; exit 1; }
+	SE=$(git -C "$ERIGON_SRC" rev-parse HEAD) X=$WORK/ctx-erigon
+	nice make -C "$ERIGON_SRC" erigon > "$WORK/build-erigon.log" 2>&1 || { tail -20 "$WORK/build-erigon.log"; echo BUILD_FAIL; exit 1; }
+	rm -rf "${X:?}" && mkdir -p "$X" && cp "$ERIGON_SRC/build/bin/erigon" "$X/"
+	printf 'FROM %s\nCOPY --chown=0:0 erigon /usr/local/bin/erigon\n' "$ERIGON_BASE" > "$X/Dockerfile"
+	docker build -q -t "vm-bench-erigon:${SE:0:12}" "$X" > /dev/null || { echo IMG_FAIL; exit 1; }
+	export ERIGON_IMAGE=vm-bench-erigon:${SE:0:12}
+fi
+
+exec 8> "${BOX_LOCK:-/tmp/n5bench.lock}"; flock 8 # the box lock first, then node-lib takes BENCH_LOCK (/tmp/bench.lock)
+declare -A IMG
+for c in $ORDER; do [ $c = erigon ] || IMG[$c]=$(awk -v c=$c '$2=="client:" && $3==c {f=1} f && $1=="image:" {print $2; exit}' "$C/clients.yaml"); done
+. "$ROOT/run/node-lib.sh"
+echo "suite=$SUITE $SUB $TYPE benchmarkoor-tests=$(git -C "$BT" rev-parse --short HEAD) filter=${FILTER:-all} passes=$PASSES root=$WANT"
 du -sh "$STATE/$SNAP"/* | sed 's/^/datadir /'
 
 # benchmarkoor's launcher keeps its CPU lock through container teardown: wait for it (lab.sh cpufreq_free).
