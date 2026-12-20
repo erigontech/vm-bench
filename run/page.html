@@ -507,6 +507,12 @@ if (stRun) { stSection("sc-", ["scenario"]); stSection("in-", ["instruction", "p
 const NETH_CACHE = "Nethermind result cache (PrecompileCachedCodeInfoRepository)";
 // history.py moves the tests of run/cached-valid.txt to nodeCached and nodebalCached: no mean, Gold row or summary uses them.
 const CV = "the test block repeats an earlier test's block: every client answers it with a quick VALID from its block cache, so the test times no execution";
+// A test the fastest client finishes in under 1 ms (150M gas at over 150000 Mgas/s) times the per-block fixed cost, not the test's work.
+const FIXED_MGAS = 150000, FC = "the fastest client finishes this block in under 1 ms, so the row times the per-block fixed cost, not the test: no Gold or Worst families row uses it";
+const fixedCost = r => Math.max(...Object.values(r)) > FIXED_MGAS;
+const fcTag = ` <span class="tag" title="${FC}">under 1 ms</span>`;
+// The node scripts turn nethermind's precompile result cache off (modes line); older runs ran with it.
+const nethCaches = nv => !/PrecompileCacheMaxKilobytes=0/.test(modeMap(nv.modes).nethermind || "");
 const cvTag = n => n === 0 ? "" : ` <span class="tag" title="${n ? n + " left out of this family: " : ""}${CV}">${n ? n + " " : ""}cached VALID</span>`;
 const famOf = t => t.split("::")[1].replace(/\[.*/, "");
 function nodeSection(id, key, passKey, note) {
@@ -536,12 +542,12 @@ function nodeSection(id, key, passKey, note) {
     body(fams.map(f => `<tr><td class="f" title="${f}">${f.replace(/^test_/, "")}${gcTag(f)}${cvTag(Object.keys(cq).filter(t => fam(t) === f).length)}</td><td class="gas">${byFam.get(f).length}</td>` +
       hc.map(c => `<td>${fmt(fm.get(f)[c])}</td>`).join("") + ho.map(c => rc(fm.get(f).erigon / fm.get(f)[c])).join("") + "</tr>")) + "</tbody></table>");
   // Nethermind serves precompile calls that repeat one input from PrecompileCachedCodeInfoRepository; *_uncachable tests vary the input.
-  const cached = (t, c) => c === "nethermind" && cat(t) === "precompile" && !t.includes("uncachable");
+  const cached = (t, c) => nethCaches(nv) && c === "nethermind" && cat(t) === "precompile" && !t.includes("uncachable");
   const label = t => t.split("::")[1].replace(/fork_\w+-blockchain_test_engine_x-/, "").replace(/-?benchmark-gas-value_\d+M/, "").replace("[]", "");
   document.getElementById(id).innerHTML = lazy(`<table><thead><tr><th>test</th>${nc.map(c => `<th>${name(c)}</th>`).join("")}${no.map(c => `<th>e/${name(c)}</th>`).join("")}</tr></thead><tbody>` +
     body([...new Set(tests.map(cat))].flatMap(g => [`<tr class="group"><td colspan="${1 + nc.length + no.length}">${g}</td></tr>`, ...[...tests, ...Object.keys(cq)].filter(t => cat(t) === g).sort().map(t => cq[t] ?
       `<tr><td class="f" title="${t}">${label(t)}${cvTag()}</td>` + nc.map(c => `<td class="gas" title="${CV}">${fmt(cq[t][c] ?? NaN)}</td>`).join("") + no.map(() => `<td class="gas" title="${CV}">–</td>`).join("") + "</tr>" :
-      `<tr><td class="f" title="${t}">${label(t)}${gcTag(fam(t))}</td>` +
+      `<tr><td class="f" title="${t}">${label(t)}${gcTag(fam(t))}${fixedCost(res[t]) ? fcTag : ""}</td>` +
       nc.map(c => cached(t, c) ? `<td class="gas" title="${NETH_CACHE}">${fmt(res[t][c] ?? NaN)}*</td>` : `<td>${fmt(res[t][c] ?? NaN)}</td>`).join("") +
       no.map(c => cached(t, c) ? `<td class="gas" title="${NETH_CACHE}">cache</td>` : rc(res[t].erigon / res[t][c])).join("") + "</tr>")])) + "</tbody></table>");
   return { run, ho, res, label, cached, rc, stale };
@@ -553,8 +559,9 @@ nodeSection("node", "node", "nodePass", ({ tests, cq, hero, nv, pp, rows }) => c
   `Same memory limit and no cpuset (all 16 threads of the box) for every client, a fresh container per client and run, the first test of each genesis group dropped as warm-up, ` +
   `two passes (erigon, reth, nethermind, geth, ethrex, then reversed), Mgas/s = mean of the passes.`, rows,
   [`Fixtures ${esc(nv.fixtures)}, Osaka, 150M-gas blocks.`, `${tests.length} tests.`, `Pass-to-pass within ${pp}%.`,
-   `The hero leaves out the ${tests.length - hero.length} precompile tests: geth and nethermind run with their default precompile result caches, so that group compares caches.`,
-   `neth * = ${NETH_CACHE}: a precompile test that repeats one input; no e/neth ratio, and no geometric mean uses it.`,
+   nethCaches(nv) ? `The hero leaves out the ${tests.length - hero.length} precompile tests: geth and nethermind run with their default precompile result caches, so that group compares caches.` : `The hero leaves out the ${tests.length - hero.length} precompile tests. Every client runs with its precompile result cache off (${esc(nv.modes || "")}).`,
+   ...nethCaches(nv) ? [`neth * = ${NETH_CACHE}: a precompile test that repeats one input; no e/neth ratio, and no geometric mean uses it.`] : [],
+   `under 1 ms: ${FC}.`,
    ...Object.keys(cq).length ? [`cached VALID: in ${Object.keys(cq).length} more tests ${CV}. They show in the per-test table only: no family, hero or Worst families number uses them, for any client.`] : []]));
 const balNote = ({ tests, cq, nc, hc, hero, nv, pp, rows, extra }) => clientNote(
   `Node tier: engine_newPayload Mgas/s on Amsterdam blocks (glamsterdam-devnet-8 fixtures), BAL on: the same EEST compute tests ` +
@@ -565,7 +572,8 @@ const balNote = ({ tests, cq, nc, hc, hero, nv, pp, rows, extra }) => clientNote
   [`Fixtures: ${esc(nv.fixtures)}.`, `${tests.length} tests (${esc(nv.missing)}).`, `Pass-to-pass within ${pp}%.`,
    `The hero and the family table use the ${hero.length} instruction and scenario tests that ${hc.join(", ")} all passed` +
    (nc.length > hc.length ? `; ${nc.filter(c => !hc.includes(c)).join(", ")} passed fewer than half of the tests and shows in the per-test table only.` : "."),
-   `neth * = ${NETH_CACHE}: a precompile test that repeats one input; no e/neth ratio, and no geometric mean uses it.`,
+   ...nethCaches(nv) ? [`neth * = ${NETH_CACHE}: a precompile test that repeats one input; no e/neth ratio, and no geometric mean uses it.`] : [],
+   `under 1 ms: ${FC}.`,
    ...Object.keys(cq).length ? [`cached VALID: in ${Object.keys(cq).length} more tests ${CV}. They show in the per-test table only: no family, hero, Gold or Worst families number uses them, for any client.`] : [],
    ...extra.map(esc), ...(nv["not run"] ? [`Not run: ${esc(nv["not run"])}.`] : [])]);
 const nodebalFam = nodeSection("nodebal", "nodebal", "nodebalPass", balNote);
@@ -579,7 +587,7 @@ const goalNote = html => `<p class="note" style="margin:14px 0 4px">${html}</p>`
     const { res, label, cached, run, rc, stale } = nodebalFam;
     const rows = Object.entries(res).flatMap(([t, r]) => {
       const others = Object.entries(r).filter(([c]) => c !== "erigon" && !cached(t, c));
-      if (!r.erigon || !others.length) return [];
+      if (!r.erigon || !others.length || fixedCost(r)) return [];
       const [b, v] = others.reduce((a, x) => x[1] > a[1] ? x : a);
       return [{ t, e: r.erigon, b, v, k: r.erigon / v }];
     }).sort((a, b) => a.k - b.k);
@@ -610,9 +618,9 @@ const goalNote = html => `<p class="note" style="margin:14px 0 4px">${html}</p>`
     if (!run) return [];
     const rows = Object.entries(run[key]).flatMap(([t, r]) => {
       const others = Object.entries(r).filter(([c]) => c !== "erigon");
-      if (!r.erigon || !others.length) return [];
+      if (!r.erigon || !others.length || fixedCost(r)) return [];
       const [best, v] = others.reduce((a, b) => b[1] > a[1] ? b : a);
-      return [{ f: t.split("::")[1].replace(/\[.*/, ""), k: r.erigon / v, cache: best === "nethermind" && /compute\/precompile\//.test(t) && !t.includes("uncachable") }];
+      return [{ f: t.split("::")[1].replace(/\[.*/, ""), k: r.erigon / v, cache: nethCaches(run.versions) && best === "nethermind" && /compute\/precompile\//.test(t) && !t.includes("uncachable") }];
     });
     const peers = [...new Set(Object.values(run[key]).flatMap(r => Object.keys(r)))].filter(c => c !== "erigon").map(c => `${name(c)} ${esc((String(run.versions[c]).match(/measured \d{4}-(\d\d-\d\d)/) || [, short(run.date)])[1])}${clientStale(run.versions[c])}`);
     return [{ label, rows, ks: rows.map(r => r.k), run, peers, stale: run[key + "Stale"], cv: Object.keys(run[key + "Cached"] || {}).map(famOf) }];

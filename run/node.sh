@@ -12,6 +12,8 @@ declare -A IMG=(
 	[ethrex]=ghcr.io/lambdaclass/ethrex:33.0.0@sha256:65ef0d4714f33ba758b75d8f51e238cb188c85fe1cfd5126f42c7f97e36634f0)
 # IMG_<client>=<image> overrides a pin (the weekly job passes each client's latest release).
 for c in "${!IMG[@]}"; do v=IMG_$c; [ -z "${!v:-}" ] || IMG[$c]=${!v}; done
+# EEST precompile tests repeat one input: every client runs with its precompile result cache off (reth's benchmarkoor default already is).
+declare -A ARGS=([nethermind]="--Blocks.PrecompileCacheMaxKilobytes=0" [geth]="--cache.noprecompile" [ethrex]="--no-precompile-cache")
 SOURCE="          github_repo: ethereum/execution-specs
           github_release: $FIX"
 . "$(dirname "$0")/node-lib.sh"
@@ -21,7 +23,16 @@ echo "filter=$FILTER smoke=$SMOKE fixtures=$FIX"
 	echo "erigon,$EV"
 	[ -n "${ERUN64:-}" ] && echo "erigon-run64,$ERUN64"
 	for c in $ORDER; do [ $c = erigon ] || { r=${REF[$c]%@*}; echo "$c,${r##*:}"; }; done
+	printf 'modes,"'
+	for c in $ORDER; do printf '%s%s %s' "${sep:-}" $c "${ARGS[$c]:-defaults}"; sep="; "; done
+	echo '"'
 } > "$D/versions.csv"
+instance_extra() {
+	erigon_env $1
+	[ -n "${ARGS[$1]:-}" ] || return 0
+	echo "      extra_args:"
+	for a in ${ARGS[$1]}; do echo "        - \"$a\""; done
+}
 
 bad="" ok=""
 for c in $ORDER; do
