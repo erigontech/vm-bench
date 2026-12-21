@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Cron entry point: pull, run every runner, commit the history snapshot and the page, push if the box can.
-# crontab: 30 3 * * * BENCH_LOCK=/tmp/bench.lock CALLS_FROM=<host>:vm-bench-calls/out/ flock -n /tmp/vmbench.lock ~/vm-bench/run/nightly.sh >> ~/vm-bench/nightly.log 2>&1
+# crontab: 30 3 * * * BENCH_LOCK=/tmp/bench.lock flock -n /tmp/vmbench.lock ~/vm-bench/run/nightly.sh >> ~/vm-bench/nightly.log 2>&1
 # BENCH_LOCK is the box's bench lock, shared with every other measuring script on the box.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -39,12 +39,12 @@ env "${imgs[@]}" ERIGON_SRC=$src ORDER="erigon reth nethermind geth ethrex" run/
 # Rivals at their latest main/master, re-measured only when an image changed; before erigon, so erigon's run is the newest.
 BALFIX=${BALFIX:-$HOME/bench/balfix} ERIGON_SRC=$src run/rivals.sh > results/rivals-nightly.log 2>&1 || echo "rivals BAL-on run failed, see results/rivals-nightly.log" >> results/build-errors.txt
 BALFIX=${BALFIX:-$HOME/bench/balfix} ERIGON_SRC=$src ORDER=erigon run/nodebal.sh > results/nodebal-nightly.log 2>&1 || echo "BAL-on node tier failed, see results/nodebal-nightly.log" >> results/build-errors.txt
-# eth_call tier: the box with the mainnet node measures it from its own cron (CALLS_FROM = rsync source of its CSVs,
-# named <UTC stamp>-<arm>.csv); each CSV becomes history/<stamp>/calls.csv.
-if [ -n "${CALLS_FROM:-}" ]; then
-	in=$HOME/vm-bench-calls-in
+# eth_call tier: the box with the mainnet node measures it from its own cron; its CSVs, named <UTC stamp>-<arm>.csv, reach
+# ~/vm-bench-calls-in through run/calls-relay.sh (or CALLS_FROM = an rsync source); each CSV becomes history/<stamp>/calls.csv.
+in=$HOME/vm-bench-calls-in
+if [ -n "${CALLS_FROM:-}" ] || [ -d "$in" ]; then
 	mkdir -p "$in"
-	rsync -qr --remove-source-files -e "ssh -o BatchMode=yes -o ConnectTimeout=20" "$CALLS_FROM" "$in/" || echo "eth_call: import from $CALLS_FROM failed"
+	[ -z "${CALLS_FROM:-}" ] || rsync -qr --remove-source-files -e "ssh -o BatchMode=yes -o ConnectTimeout=20" "$CALLS_FROM" "$in/" || echo "eth_call: import from $CALLS_FROM failed"
 	for f in "$in"/*.csv; do
 		[ -e "$f" ] || break
 		s=$(basename "$f" .csv)
