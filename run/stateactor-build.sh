@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # stateactor-build.sh <v2|v3> <client>: the upstream state-actor datadir of <client> (benchmarkoor-tests
 # configs/datadirs/state-actor/<snap>/builder.yaml: its image, spec, seed, fork, gas limit and target size, the same argv
-# benchmarkoor's builder passes) into $STATE/<snap>/<client>. A build is not a timed run: no bench lock, the CPUs outside the
-# lab cpuset, the lowest CPU and IO weight. The container name has no "benchmarkoor-" prefix, so the harnesses' orphan reaping
+# benchmarkoor's builder passes) into $STATE/<snap>/<client>. A build never overlaps a measurement: it waits for a running
+# vm-bench nightly or weekly, then holds the box lock (BOX_LOCK, default /tmp/n5bench.lock) while it runs, on the CPUs outside
+# the lab cpuset with the lowest CPU and IO weight. The container name has no "benchmarkoor-" prefix, so the harnesses' orphan reaping
 # leaves it alone. Ends with STATE_BUILD_DONE and the state root, which must equal the root in the fixtures' manifest.
 # Env: STATE (default ~/sa/state), BT (benchmarkoor-tests checkout, default ~/sa/benchmarkoor-tests), BUILD_CPUS (default 0,1,2,8,9,10).
 set -uo pipefail
@@ -17,6 +18,8 @@ awk '/^    spec:$/{f=1;next} f && /^ {0,4}[^ #]/{f=0} f{print substr($0,7)}' "$Y
 grep -q '^entities:' "$SPEC" || { echo "no spec in $Y"; exit 1; }
 [ -e "$OUT" ] && { echo "$OUT exists: remove it to rebuild"; exit 1; }
 mkdir -p "$OUT"
+for l in /tmp/vmbench.lock /tmp/vmbench-weekly.lock; do flock "$l" true; done
+exec 8> "${BOX_LOCK:-/tmp/n5bench.lock}"; flock 8
 N=sa-$S-$C
 docker rm -f "$N" > /dev/null 2>&1
 echo "build $S $C image=$IMAGE $(date -u +%T)"
