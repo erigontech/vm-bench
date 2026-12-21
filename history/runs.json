@@ -3634,5 +3634,47 @@
     "worse": [
       "unconfirmed: EVM jumpdests x0.88, deploy_then_interact x0.89, mixed_dependency_graph x0.90, parallel_execution_serial_chain x0.90, push_truncated_data x0.93, 15 more files x0.95 to x0.97; BAL-on gas_op x0.76, block_context_ops x0.84 (8), slotnum x0.84, codesize x0.86, alt_bn128 x0.88 (22), dup x0.90 (16), create x0.92 (20), 26 more families x0.90 to x0.97; BAL-off vs 12-10: blobhash x0.79 (2), clz_diff x0.84, block_context_ops x0.85 (8), dup x0.86 (16), gas_op x0.86, 42 more x0.87 to x0.97; down 5% or more on both 12-18 and 12-19 (BAL-on, offset 0 to 32 to 0, so not layout): identity_fixed_size x0.91 then x0.85 (4), returndatasize_zero x0.90 then x0.86, blobhash x0.94 then x0.93 (2), selfdestruct_created x0.95 then x0.94 (2); possible cause #28082 (https://github.com/erigontech/erigon/pull/28082), not checked"
     ]
+  },
+  {
+    "date": "2026-12-21",
+    "old": "dd348a049a9653bf9cfd151ccf88914c86140502",
+    "new": "387a54d9efa5a2fad5569edab7e533aef691f81a",
+    "evm": {
+      "mgas": 1122.7,
+      "ratio": 0.82,
+      "best": "evmone",
+      "valid": 77,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.11"
+    },
+    "node": {
+      "mgas": 12896.1,
+      "ratio": 1.436,
+      "best": "nethermind",
+      "valid": 1073,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.9"
+    },
+    "nodebal": {
+      "mgas": 12586.6,
+      "ratio": 0.725,
+      "best": "reth",
+      "valid": 1161,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "glamsterdam-devnet@v8.1.4"
+    },
+    "note": "main 2026-12-20 387a54d9ef; nightly 12-20 23:10 to 12-21 00:13 UTC; EVM Mgas/s x0.99, BAL-off Mgas/s x1.03, BAL-on Mgas/s x1.03; peers: nethermind now runs with its precompile cache off (BAL-off and BAL-on), so the BAL-off ratio change (nethermind is best) is partly the peer; the nightly measures once (no confirm.csv), so every family shift below is unconfirmed; (*EVM).run offset: EVM build stays at 0, BAL-on and BAL-off builds 0 to 32, so many node-tier shifts can be layout; failed rows: none",
+    "shipped": [
+      "EVM and state: #28079 journal a transient slot once per snapshot (https://github.com/erigontech/erigon/pull/28079); #28080 hand a large nested output over without a copy (https://github.com/erigontech/erigon/pull/28080); #28045 faster precompile cache (https://github.com/erigontech/erigon/pull/28045); #28039 skip the BN254 pairing for one non-identity pair (https://github.com/erigontech/erigon/pull/28039); #27661 variable-time safegcd inversion in BN254 AddG1 (https://github.com/erigontech/erigon/pull/27661); #28093 reuse address records in ApplyWrites (https://github.com/erigontech/erigon/pull/28093); #27943 one sender cache shared across the node (https://github.com/erigontech/erigon/pull/27943); #28118 skip shared v3 path prefixes in BAL prefetch (https://github.com/erigontech/erigon/pull/28118); exec: #27993 state cache while startup batches execute (https://github.com/erigontech/erigon/pull/27993), #27934 prune while a startup batch executes (https://github.com/erigontech/erigon/pull/27934); commitment: #28098 never block a fold worker on the read-tx limit (https://github.com/erigontech/erigon/pull/28098); the rest is CL, RPC, p2p, txpool, CI and tool bumps"
+    ],
+    "better": [
+      "one night, unconfirmed: BAL-on tstore x1.99 (4), return_revert x1.87 (10), ec_pairing x1.54 (5), block_full_data x1.52 (2), alt_bn128 x1.29 (22), alt_bn128_benchmark x1.23 (5), p256verify x1.21 (3), 43 more families x1.03 to x1.20; BAL-off tstore x2.19 (4), return_revert x1.87 (10), ec_pairing x1.56 (5), block_full_data x1.30 (2), bls12_g1_msm x1.23 (4), 35 more x1.04 to x1.19; EVM alt_bn128_uncachable x1.45, alt_bn128 x1.35, blockhash x1.27, jumpdests x1.11, 4 more x1.03 to x1.07; likely causes: tstore #28079, return_revert #28080, ec_pairing and alt_bn128 #28039 and #27661"
+    ],
+    "worse": [
+      "unconfirmed: selfbalance in all three tiers: EVM x0.32, BAL-off x0.53 (2), BAL-on x0.56 (2), no likely cause found in the EVM diff, not checked; EVM precompile files (outside the tier ratio): ecrecover x0.15, bls12_381_uncachable x0.22, p256verify_uncachable x0.24, point_evaluation_uncachable x0.75, bls12_pairing_uncachable x0.81, possible cause #28045 (https://github.com/erigontech/erigon/pull/28045), not checked; 15 other EVM files x0.89 to x0.97; BAL-on jumpdests x0.73, jumpi_fallthrough x0.85, selfdestruct_initcode x0.85 (3), codecopy x0.87 (10), not_op x0.89, 16 more x0.91 to x0.96; BAL-off jumpdests x0.80, storage_access_warm_benchmark x0.88 (3), storage_access_cold_benchmark x0.88 (3), jumps x0.90, swap x0.90 (16), 11 more x0.93 to x0.97; down 5% or more on two nights in a row (offset 32 to 0 to 32, so not layout): BAL-on codecopy x0.92 then x0.87 (10), BAL-off swap x0.90 then x0.90 (16), jumps x0.89 then x0.90 (the 12-19 BAL-off shift is vs 12-10)"
+    ]
   }
 ]
