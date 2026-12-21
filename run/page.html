@@ -670,7 +670,7 @@ if (callRuns.length) {
     `erigon and reth Mgas/s = the call's gas x rps, the gas served per second at 16 connections; ` +
     `exec Mgas/s = gas / exec time and overhead = CPU per call outside exec, from a 15 s CPU profile of erigon main while it serves the row at 16 connections: exec = CPU under protocol.ApplyMessage (EVM and state), overhead = every other CPU (RPC decoding and encoding, HTTP, header and state setup, state reset, GC), both divided by the calls served in the profile; goals: exec 1 Ggas/s, overhead 20 µs, red cells miss them; µs over goal = exec time above 1 Ggas/s plus overhead above 20 µs.`) + "</p>" +
     (execRun && execRun !== cr ? `<p>exec Mgas/s, overhead and µs over goal: ${esc(buildName(erigonOf(execRun)))}, measured ${short(execRun.date)}; the run above has no CPU profile.</p>` : "") +
-    ((data.paused || []).includes("eth_call") ? `<p><b>Paused</b> while its bench box is lent: these are the last measured values.</p>` : "") +
+    ((data.paused || []).includes("eth_call") ? `<p><b>paused since 2026-12-14, box moved</b>: these are the last measured values, from ${esc(cr.date.slice(0, 10))}.</p>` : "") +
     "";
   // e/r divides erigon by reth only when both executed the same gas; at latest the two nodes can
   // hold different states, and the same call then does different work.
