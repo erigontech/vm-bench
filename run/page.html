@@ -655,7 +655,7 @@ if (callRuns.length) {
   const cr = lastDbg && lastDbg.date.slice(0, 10) >= last.date.slice(0, 10) ? lastDbg : last;
   const [ec] = pick(Object.values(cr.calls)[0], "erigon"), [rc] = pick(Object.values(cr.calls)[0], "reth");
   // Nethermind runs with erigon main only; its columns come from the newest main run that has it.
-  const hasNeth = r => Object.values(r.calls).some(v => pick(v, "nethermind")[0]), nr = callRuns.filter(hasNeth).pop();
+  const hasNeth = r => Object.values(r.calls).some(v => pick(v, "nethermind")[0]), nr = cr.versions?.["calls-neth"] ? undefined : callRuns.filter(hasNeth).pop();
   const [nn0] = nr ? pick(Object.values(nr.calls).find(v => pick(v, "nethermind")[0]), "nethermind") : [];
   // exec time comes from a CPU profile of erigon main only; a dbg run has none, so take the newest run that has it.
   const execRun = callRuns.filter(r => Object.values(r.calls).some(v => pick(v, "erigon")[1]?.exec)).pop();
@@ -671,6 +671,7 @@ if (callRuns.length) {
     `exec Mgas/s = gas / exec time and overhead = CPU per call outside exec, from a 15 s CPU profile of erigon main while it serves the row at 16 connections: exec = CPU under protocol.ApplyMessage (EVM and state), overhead = every other CPU (RPC decoding and encoding, HTTP, header and state setup, state reset, GC), both divided by the calls served in the profile; goals: exec 1 Ggas/s, overhead 20 µs, red cells miss them; µs over goal = exec time above 1 Ggas/s plus overhead above 20 µs.`) + "</p>" +
     (execRun && execRun !== cr ? `<p>exec Mgas/s, overhead and µs over goal: ${esc(buildName(erigonOf(execRun)))}, measured ${short(execRun.date)}; the run above has no CPU profile.</p>` : "") +
     ((data.paused || []).includes("eth_call") ? `<p><b>paused since 2026-12-14, box moved</b>: these are the last measured values, from ${esc(cr.date.slice(0, 10))}.</p>` : "") +
+    (cr.versions?.["calls-neth"] ? `<p><b>No Nethermind column:</b> ${esc(cr.versions["calls-neth"])}.</p>` : "") +
     "";
   // e/r divides erigon by reth only when both executed the same gas; at latest the two nodes can
   // hold different states, and the same call then does different work.
