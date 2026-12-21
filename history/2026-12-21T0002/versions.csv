@@ -1,0 +1,8 @@
+fixtures,tests-benchmark@v0.0.9
+erigon,main-387a54d9ef
+erigon-run64,32
+reth,v2.12.1
+nethermind,2.3.0
+geth,v1.17.11
+ethrex,34.0.0
+modes,"erigon defaults; reth defaults; nethermind --Blocks.PrecompileCacheMaxKilobytes=0; geth --cache.noprecompile; ethrex --no-precompile-cache"
