@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # stateactor-csv.py DIR CLIENT...: newPayload Mgas/s of the "test" step per test and client from DIR/res-p{1,2}-<client> (run/stateactor.sh).
 # A test counts for a client when it passed in every pass that client ran; its cell is the mean over those passes.
-# Writes DIR/stateactor.csv (test,client,mgas) and prints passes, the geomean over tests valid for every client and erigon's ratio.
+# Writes DIR/stateactor.csv (test,client,mgas) and prints passes, the geomean over tests valid for every client, erigon's ratio
+# and its 5 worst tests.
 import csv, glob, json, math, os, sys
 
 d, C = sys.argv[1], sys.argv[2:]
@@ -32,4 +33,6 @@ gm = {c: g([mean[c][t] for t in common]) for c in C}
 print(f"VERDICT {len(common)} tests valid for all; geomean Mgas/s " + ", ".join(f"{c} {gm[c]:.1f}" for c in C))
 for c in C:
     if c != "erigon" and "erigon" in C:
-        print(f"erigon/{c} {gm['erigon'] / gm[c]:.3f}")
+        print(f"erigon/{c} {gm['erigon'] / gm[c]:.3f}; worst 5 tests (erigon/{c}, Mgas/s):")
+        for t in sorted(common, key=lambda t: mean["erigon"][t] / mean[c][t])[:5]:
+            print(f"  {mean['erigon'][t] / mean[c][t]:.2f} {mean['erigon'][t]:.0f} vs {mean[c][t]:.0f} {t.split('::')[-1]}")
