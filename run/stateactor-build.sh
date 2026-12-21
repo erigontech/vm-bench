@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # stateactor-build.sh <v2|v3> <client>: the upstream state-actor datadir of <client> (benchmarkoor-tests
 # configs/datadirs/state-actor/<snap>/builder.yaml: its image, spec, seed, fork, gas limit and target size, the same argv
-# benchmarkoor's builder passes) into $STATE/<snap>/<client>. A build never overlaps a measurement: it waits for a running
-# vm-bench nightly or weekly, then holds the box lock (BOX_LOCK, default /tmp/n5bench.lock) while it runs, on the CPUs outside
-# the lab cpuset with the lowest CPU and IO weight. The container name has no "benchmarkoor-" prefix, so the harnesses' orphan reaping
+# benchmarkoor's builder passes) into $STATE/<snap>/<client>. A build never overlaps a measurement: it runs only while it holds
+# the box lock (BOX_LOCK, default /tmp/n5bench.lock), and while the vm-bench nightly or weekly holds its lock it pauses the
+# container and lets the box lock go (the nightly takes the box lock too), resuming after. CPUs outside the lab cpuset, the
+# lowest CPU and IO weight. The container name has no "benchmarkoor-" prefix, so the harnesses' orphan reaping
 # leaves it alone. Ends with STATE_BUILD_DONE and the state root, which must equal the root in the fixtures' manifest.
 # Env: STATE (default ~/sa/state), BT (benchmarkoor-tests checkout, default ~/sa/benchmarkoor-tests), BUILD_CPUS (default 0,1,2,8,9,10).
 set -uo pipefail
@@ -18,15 +19,30 @@ awk '/^    spec:$/{f=1;next} f && /^ {0,4}[^ #]/{f=0} f{print substr($0,7)}' "$Y
 grep -q '^entities:' "$SPEC" || { echo "no spec in $Y"; exit 1; }
 [ -e "$OUT" ] && { echo "$OUT exists: remove it to rebuild"; exit 1; }
 mkdir -p "$OUT"
-for l in /tmp/vmbench.lock /tmp/vmbench-weekly.lock; do flock "$l" true; done
-exec 8> "${BOX_LOCK:-/tmp/n5bench.lock}"; flock 8
+held() { # the nightly or weekly runs: read /proc/locks (a flock probe at 19:30 would make the nightly's flock -n skip)
+	local f i
+	for f in /tmp/vmbench.lock /tmp/vmbench-weekly.lock; do
+		[ -e $f ] || continue; i=$(stat -c %i $f)
+		awk -v i=$i '$2 != "->" {split($6, a, ":"); if (a[3] == i) f = 1} END {exit !f}' /proc/locks && return 0
+	done
+	return 1
+}
+box() { exec 8> "${BOX_LOCK:-/tmp/n5bench.lock}"; flock -n 8 || { exec 8>&-; return 1; }; } # take the box lock, or fail
+until ! held && box; do sleep 30; done
 N=sa-$S-$C
 docker rm -f "$N" > /dev/null 2>&1
 echo "build $S $C image=$IMAGE $(date -u +%T)"
-docker run --name "$N" --user "$(id -u):$(id -g)" --cpuset-cpus "${BUILD_CPUS:-0,1,2,8,9,10}" --cpu-shares 2 --blkio-weight 10 \
+docker run -d --name "$N" --user "$(id -u):$(id -g)" --cpuset-cpus "${BUILD_CPUS:-0,1,2,8,9,10}" --cpu-shares 2 --blkio-weight 10 \
 	-v "$OUT:$OUT" -v "$SPEC:$SPEC:ro" "$IMAGE" --db="$OUT" --client="$C" --target-size="$(val target_size)" --spec="$SPEC" \
-	--seed="$(val seed)" --fork="$(val fork)" --gas-limit="$(val gas_limit)"
-rc=$?
+	--seed="$(val seed)" --fork="$(val fork)" --gas-limit="$(val gas_limit)" > /dev/null || exit 1
+docker logs -f "$N" 2>&1 &
+on=1
+while [ "$(docker inspect -f '{{.State.Running}}' "$N" 2> /dev/null)" = true ]; do
+	if [ $on = 1 ] && held; then docker pause "$N" > /dev/null; exec 8>&-; on=0; echo "paused for the nightly/weekly $(date -u +%T)"
+	elif [ $on = 0 ] && ! held && box; then docker unpause "$N" > /dev/null; on=1; echo "resumed $(date -u +%T)"; fi
+	sleep 10
+done
+rc=$(docker wait "$N"); wait
 echo "STATE_BUILD_DONE $S $C rc=$rc $(date -u +%T) $(du -sh "$OUT" | cut -f1) root=$(jq -r .result.state_root "$OUT/state-actor-manifest.json" 2> /dev/null)"
 docker rm "$N" > /dev/null
 exit $rc
