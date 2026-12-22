@@ -57,7 +57,7 @@ fi
 
 exec 8> "${BOX_LOCK:-/tmp/n5bench.lock}"; flock 8 # the box lock first, then node-lib takes BENCH_LOCK (/tmp/bench.lock)
 declare -A IMG
-for c in $ORDER; do [ $c = erigon ] || IMG[$c]=$(awk -v c=$c '$2=="client:" && $3==c {f=1} f && $1=="image:" {print $2; exit}' "$C/clients.yaml"); done
+for c in $ORDER; do [ $c = erigon ] || IMG[$c]=$(awk -v c=$c '($1=="client:" && $2==c) || ($2=="client:" && $3==c) {f=1} f && $1=="image:" {print $2; exit}' "$C/clients.yaml"); done
 . "$ROOT/run/node-lib.sh"
 echo "suite=$SUITE $SUB $TYPE benchmarkoor-tests=$(git -C "$BT" rev-parse --short HEAD) filter=${FILTER:-all} passes=$PASSES root=$WANT"
 du -sh "$STATE/$SNAP"/* | sed 's/^/datadir /'
