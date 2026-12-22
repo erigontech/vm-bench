@@ -3676,5 +3676,47 @@
     "worse": [
       "selfbalance in all three tiers: EVM x0.32, BAL-off x0.53 (2), BAL-on x0.56 (2), code layout, not a work regression: it starts at #28079 (https://github.com/erigontech/erigon/pull/28079), which does not touch SELFBALANCE; the EVM file runs the same instructions before and after (+0.03%) in x2.4 the cycles, with x2.3 the loads blocked by 4K address aliasing and more front-end stalls (DSB-to-legacy switches x2.1, instruction-cache tag misses x1.7); no fix; unconfirmed: EVM precompile files (outside the tier ratio): ecrecover x0.15, bls12_381_uncachable x0.22, p256verify_uncachable x0.24, point_evaluation_uncachable x0.75, bls12_pairing_uncachable x0.81, possible cause #28045 (https://github.com/erigontech/erigon/pull/28045), not checked; 15 other EVM files x0.89 to x0.97; BAL-on jumpdests x0.73, jumpi_fallthrough x0.85, selfdestruct_initcode x0.85 (3), codecopy x0.87 (10), not_op x0.89, 16 more x0.91 to x0.96; BAL-off jumpdests x0.80, storage_access_warm_benchmark x0.88 (3), storage_access_cold_benchmark x0.88 (3), jumps x0.90, swap x0.90 (16), 11 more x0.93 to x0.97; down 5% or more on two nights in a row (offset 32 to 0 to 32, so not layout): BAL-on codecopy x0.92 then x0.87 (10), BAL-off swap x0.90 then x0.90 (16), jumps x0.89 then x0.90 (the 12-19 BAL-off shift is vs 12-10)"
     ]
+  },
+  {
+    "date": "2026-12-22",
+    "old": "387a54d9efa5a2fad5569edab7e533aef691f81a",
+    "new": "d6c737e830ba7144304f3278a803b632c9fff2ac",
+    "evm": {
+      "mgas": 1164.8,
+      "ratio": 0.831,
+      "best": "evmone",
+      "valid": 77,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.11"
+    },
+    "node": {
+      "mgas": 12962.4,
+      "ratio": 1.425,
+      "best": "nethermind",
+      "valid": 1073,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.9"
+    },
+    "nodebal": {
+      "mgas": 12555.7,
+      "ratio": 0.909,
+      "best": "nethermind",
+      "valid": 1161,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "glamsterdam-devnet@v8.1.4"
+    },
+    "note": "main 2026-12-21 d6c737e830; nightly 12-21 23:04 to 12-22 00:06 UTC; EVM Mgas/s x1.04, BAL-off Mgas/s x1.01, BAL-on Mgas/s x1.00; BAL-on peers come from the weekly run at 00:53 (reth glamsterdam-devnet-8@b0ecb38ab478, nethermind master@cd6f3d8b42f8, plus geth, ethrex, besu, nimbus), so the BAL-on ratio change and the best moving from reth to nethermind are the peers; the nightly measures once (no confirm.csv), so every family shift below is unconfirmed; (*EVM).run offset: EVM build stays at 0, BAL-on and BAL-off builds stay at 32, so these shifts are not layout; failed rows: none",
+    "shipped": [
+      "EVM and state: #28086 journal a storage slot once per snapshot (https://github.com/erigontech/erigon/pull/28086); deps: #28145 bump golang.org/x, grpc and other deps (https://github.com/erigontech/erigon/pull/28145), #28146 golang-set/v3, klauspost/compress and xsync (https://github.com/erigontech/erigon/pull/28146); the rest is CL, RPC, tracing, p2p, CI and test fixtures"
+    ],
+    "better": [
+      "one night, unconfirmed: EVM 65 files x1.03 to x1.13 (top callvalue_from_call, parallel_execution_serial_chain, push); BAL-off storage_access_warm x1.34 (3), storage_access_cold_benchmark x1.15 (3), block_full_data x1.14 (2), bls12_g2_msm x1.13 (4), ripemd160 x1.13, swap x1.10 (16), 13 more x1.03 to x1.10; BAL-on storage_access_warm x1.33 (3), storage_access_warm_benchmark x1.22 (3), codecopy x1.18 (10), selfdestruct_initcode x1.15 (3), creates_collisions x1.14 (2), 15 more x1.03 to x1.12; likely cause of storage_access_warm: #28086 (https://github.com/erigontech/erigon/pull/28086)"
+    ],
+    "worse": [
+      "one night, unconfirmed: EVM block_full_data x0.93, block_full_access_list_and_data x0.94, ripemd160_fixed_size x0.96; BAL-off bls12_g1_msm x0.88 (4), jumpi_fallthrough x0.90, clz_same x0.91, tstore x0.91 (4), tload x0.92 (4), 17 more x0.93 to x0.97; BAL-on not_op x0.81, clz_diff x0.84, selfdestruct_created x0.86 (2), ripemd160 x0.88, calldataload x0.89 (8), block_full_data x0.89 (2), 19 more x0.90 to x0.97; no cause checked; down 5% or more on two nights in a row (offset 0 to 32 to 32, so the second night is not layout): BAL-on not_op x0.89 then x0.81, jumpdests x0.73 then x0.91, BAL-off storage_access_warm_benchmark x0.88 then x0.94 (3)"
+    ]
   }
 ]
