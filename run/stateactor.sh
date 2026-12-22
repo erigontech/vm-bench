@@ -72,6 +72,9 @@ cpufreq_free() {
 	sudo -n rm -f $d/cpufreq-workload
 	sudo -n /usr/local/libexec/benchmarkoor/$t/restore-cpufreq-state recover
 }
+# reth keeps its state in one mdbx.dat: overlayfs copies the whole file up when reth opens it for write, inside benchmarkoor's
+# 120 s RPC wait. A copy made before the container starts stays outside that wait.
+datadir_method() { if [ "$1" = reth ]; then echo copy; else echo overlayfs; fi; }
 # arm <client> <label> <filter> [timeout]: one run of the upstream config: datadirs/<snap>/{global,runner}, the context's global,
 # test-source runner and clients files; then the lab overrides: local fixtures, overlayfs over the state-actor datadir (schelk
 # upstream), docker, the lab cpuset/cpufreq/memory, no live reporting or upload, and the instance on the image this run pinned.
@@ -116,7 +119,7 @@ runner:
         swap_disabled: true
     datadirs:
       $1:
-        method: overlayfs
+        method: $(datadir_method $1)
 YML
 	cpufreq_free || fail "CPUFREQ_LOCK_BUSY $2"
 	local B=$BT/configs/datadirs/state-actor/$SNAP
