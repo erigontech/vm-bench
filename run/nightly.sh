@@ -26,6 +26,8 @@ run/subtests.sh main="$HOME/bin/erigon-evm" > results/st.csv 2> results/st.err &
 # BAL-off: erigon main and the latest release of every other client in one run, so the page compares one night and one harness.
 # BAL-on: erigon main only; history.py fills the other clients from their latest run and marks them stale past 2 days.
 # The weekly's benchmarkoor build (32a0739): edb39d4 passes nethermind a flag 2.2.x rejects, so nethermind cannot start.
+# That build carries the erigon debug_setHead rollback (local commit 5ffb657; the upstream patch waits for review): benchmarkoor rolls erigon back between tests
+# like geth, besu and nethermind, so an erigon row no longer includes the unwind of the previous test's block.
 export BENCHMARKOOR=${BENCHMARKOOR:-$HOME/vm-bench-tools/benchmarkoor}
 latest() { curl -sfL "https://api.github.com/repos/$1/releases/latest" | jq -re .tag_name; }
 imgs=()
