@@ -3718,5 +3718,47 @@
     "worse": [
       "one night, unconfirmed: EVM block_full_data x0.93, block_full_access_list_and_data x0.94, ripemd160_fixed_size x0.96; BAL-off bls12_g1_msm x0.88 (4), jumpi_fallthrough x0.90, clz_same x0.91, tstore x0.91 (4), tload x0.92 (4), 17 more x0.93 to x0.97; BAL-on not_op x0.81, clz_diff x0.84, selfdestruct_created x0.86 (2), ripemd160 x0.88, calldataload x0.89 (8), block_full_data x0.89 (2), 19 more x0.90 to x0.97; no cause checked; down 5% or more on two nights in a row (offset 0 to 32 to 32, so the second night is not layout): BAL-on not_op x0.89 then x0.81, jumpdests x0.73 then x0.91, BAL-off storage_access_warm_benchmark x0.88 then x0.94 (3)"
     ]
+  },
+  {
+    "date": "2026-12-23",
+    "old": "d6c737e830ba7144304f3278a803b632c9fff2ac",
+    "new": "4cc489af016fcd15090053165a8b1a1ef7015ee4",
+    "evm": {
+      "mgas": 1153.6,
+      "ratio": 0.821,
+      "best": "evmone",
+      "valid": 77,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.11"
+    },
+    "node": {
+      "mgas": 13533.5,
+      "ratio": 1.469,
+      "best": "nethermind",
+      "valid": 1073,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.9"
+    },
+    "nodebal": {
+      "mgas": 12996.0,
+      "ratio": 0.93,
+      "best": "nethermind",
+      "valid": 1161,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "glamsterdam-devnet@v8.1.4"
+    },
+    "note": "main 2026-12-22 4cc489af01; nightly 12-22 23:04 to 12-23 00:05 UTC; EVM Mgas/s x0.99, BAL-off Mgas/s x1.04, BAL-on Mgas/s x1.04; BAL-on peers come from the weekly run at 01:29 (reth glamsterdam-devnet-8@b0ecb38ab478, nethermind master@c90c8c424be0, plus geth, ethrex, besu, nimbus); the nightly measures once (no confirm.csv), so every family shift below is unconfirmed; (*EVM).run offset: EVM build stays at 0, BAL-on and BAL-off builds move from 32 to 0, so node-tier shifts can be layout; failed rows: none",
+    "shipped": [
+      "EVM, state and crypto: #27725 verify point evaluation with fixed G2 points (https://github.com/erigontech/erigon/pull/27725), #27726 faster BLS12-381 G1ADD and G2ADD (https://github.com/erigontech/erigon/pull/27726), #27739 precompiles append their output to external buf (https://github.com/erigontech/erigon/pull/27739), #28164 ecrecover reads the signer's code size before its code (https://github.com/erigontech/erigon/pull/28164), #28151 newPayload reads do not fill the state cache (https://github.com/erigontech/erigon/pull/28151), #28181 stop self-looping on code reads around a pre-Cancun recreate (https://github.com/erigontech/erigon/pull/28181), #28150 lock-contention solving in BeginRo+Rollback (https://github.com/erigontech/erigon/pull/28150), #28200 pool the children of an AggregatorRoTx (https://github.com/erigontech/erigon/pull/28200), #27400 reuse a verdict when its read target committed (https://github.com/erigontech/erigon/pull/27400), #28160 hash CreateBloom inputs in SumMany256 batches (https://github.com/erigontech/erigon/pull/28160), #28161 hash the feed keys in SumMany256 batches (https://github.com/erigontech/erigon/pull/28161); the rest is CL, RPC, p2p, lint and QA"
+    ],
+    "better": [
+      "one night, unconfirmed: EVM precompile/alt_bn128 x1.25, storage_access_cold_benchmark x1.21, contract_calling_many_addresses x1.20, point_evaluation_uncachable x1.19, ripemd160_fixed_size x1.14, bls12_381_uncachable x1.12, sha256_fixed_size x1.11, 12 more x1.03 to x1.10; BAL-off unchunkified_bytecode x1.88 (7), ext_account_query_cold x1.55 (2), selfdestruct_initcode x1.28 (2), jumpi_fallthrough x1.28, bls12_381_uncachable x1.21 (6), 50 more x1.03 to x1.21; BAL-on auth_transaction x1.49 (16), selfdestruct_initcode x1.43 (3), jumpdests x1.33, point_evaluation_uncachable x1.26, pc_op x1.23, 41 more x1.03 to x1.18; likely causes: point_evaluation #27725 (https://github.com/erigontech/erigon/pull/27725), bls12_381 and bls12_g1_msm #27726 (https://github.com/erigontech/erigon/pull/27726), fixed-size precompiles #27739 (https://github.com/erigontech/erigon/pull/27739)"
+    ],
+    "worse": [
+      "one night, unconfirmed: EVM callvalue_from_call x0.83, call_frame_context_ops x0.91, returndatasize_nonzero x0.91, calldataload x0.91, push x0.92, 16 more x0.93 to x0.97 (most are in run/layout-sensitive.txt); BAL-off ripemd160 x0.87, blake2f x0.87, selfdestruct_existing x0.89 (2), msize x0.91 (5), 9 more x0.92 to x0.97; BAL-on iszero x0.74, callvalue_from_origin x0.79 (2), calldatasize x0.89 (8), jumpis x0.90, bls12_pairing x0.90 (5), 12 more x0.91 to x0.97; no cause checked; down 5% or more on two nights in a row: BAL-on block_full_data x0.89 then x0.94 (2; zero_byte_True 24288 to 19075 to 13106 Mgas/s, zero_byte_False up; offset 32 to 32 to 0, so the second night can be layout)"
+    ]
   }
 ]
