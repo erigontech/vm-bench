@@ -3760,5 +3760,47 @@
     "worse": [
       "one night, unconfirmed: EVM callvalue_from_call x0.83, call_frame_context_ops x0.91, returndatasize_nonzero x0.91, calldataload x0.91, push x0.92, 16 more x0.93 to x0.97 (most are in run/layout-sensitive.txt); BAL-off ripemd160 x0.87, blake2f x0.87, selfdestruct_existing x0.89 (2), msize x0.91 (5), 9 more x0.92 to x0.97; BAL-on iszero x0.74, callvalue_from_origin x0.79 (2), calldatasize x0.89 (8), jumpis x0.90, bls12_pairing x0.90 (5), 12 more x0.91 to x0.97; no cause checked; down 5% or more on two nights in a row: BAL-on block_full_data x0.89 then x0.94 (2; zero_byte_True 24288 to 19075 to 13106 Mgas/s, zero_byte_False up; offset 32 to 32 to 0, so the second night can be layout)"
     ]
+  },
+  {
+    "date": "2026-12-24",
+    "old": "4cc489af016fcd15090053165a8b1a1ef7015ee4",
+    "new": "7f6ac257ce9e58e43cfcff618abbbffca7ae7894",
+    "evm": {
+      "mgas": 1146.0,
+      "ratio": 0.825,
+      "best": "evmone",
+      "valid": 77,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.11"
+    },
+    "node": {
+      "mgas": 13511.8,
+      "ratio": 1.462,
+      "best": "nethermind",
+      "valid": 1073,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.9"
+    },
+    "nodebal": {
+      "mgas": 13012.7,
+      "ratio": 0.751,
+      "best": "reth",
+      "valid": 1161,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "glamsterdam-devnet@v8.1.4"
+    },
+    "note": "main 2026-12-23 7f6ac257ce; nightly 12-23 23:05 to 12-24 00:06 UTC; EVM Mgas/s x0.99, BAL-off Mgas/s x1.00, BAL-on Mgas/s x1.00; BAL-on peers come from the nightly peer run at 00:03 (reth main-2b81f12555, nethermind main-22a2a74ac0, geth, ethrex), not from the weekly devnet builds the 12-23 entry used, so the BAL-on ratio and best client are not comparable with that entry; the nightly measures once (no confirm.csv), so every family shift below is unconfirmed; (*EVM).run offset: EVM build moves from 0 to 32, BAL-on and BAL-off builds stay at 0; failed rows: none",
+    "shipped": [
+      "DB: #28202 read tx open and close write no shared counter (https://github.com/erigontech/erigon/pull/28202), #28153 read tx limiter without a shared lock (https://github.com/erigontech/erigon/pull/28153), #28231 store binary filters directly in the shard table (https://github.com/erigontech/erigon/pull/28231), #28232 limit heap copies of standalone filters by start step (https://github.com/erigontech/erigon/pull/28232); no EVM or execution change; the rest (35 PRs) is CL, RPC, p2p, docs and deps"
+    ],
+    "better": [
+      "one night, unconfirmed: EVM call_context.call_frame_context_ops x1.17, gas_op x1.14, msize x1.12, tx_context.call_frame_context_ops x1.11, callvalue_from_call x1.10, 12 more x1.03 to x1.09; BAL-off blake2f x1.26, msize x1.14 (5), shifts x1.11 (2), jumpdests x1.11, point_evaluation_uncachable x1.10, 17 more x1.03 to x1.09; BAL-on jumpis x1.26, clz_diff x1.25, ripemd160 x1.15, clz_same x1.14, jump_benchmark x1.13, 22 more x1.03 to x1.12; no cause checked (no EVM or execution PR merged)"
+    ],
+    "worse": [
+      "one night, unconfirmed: EVM jumpdests x0.63, ipsilon_loop_with_many_jumpdests x0.81, calldataload_chained x0.88, codecopy x0.90, 27 more x0.91 to x0.97 (EVM offset 0 to 32, so these can be layout); BAL-off gas_op x0.85, comparison x0.91 (5), jumpi_fallthrough x0.92, clz_same x0.92, storage_access_cold_benchmark x0.92 (3), 11 more x0.93 to x0.96; BAL-on ripemd160_uncachable x0.92 (4), extcodecopy_warm x0.93 (5), codesize x0.93, 23 more x0.94 to x0.97; down 5% or more on two nights in a row: EVM ipsilon_JUMPDEST_n0 x0.94 then x0.86 (offset 0 to 0 to 32), BAL-on bn128_pairings_amortized x0.91 then x0.90 (offset 32 to 0 to 0); no cause checked"
+    ]
   }
 ]
