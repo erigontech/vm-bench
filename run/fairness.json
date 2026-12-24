@@ -1,13 +1,68 @@
 {
   "evm": {
-    "cols": ["senders recovered", "state root", "receipts + root check", "header checks", "writes/flush in window", "ratio"],
+    "cols": [
+      "senders recovered",
+      "state root",
+      "receipts + root check",
+      "header checks",
+      "writes/flush in window",
+      "ratio"
+    ],
     "rows": [
-      ["erigon", "yes", "yes", "yes", "yes", "receipts domain ¹", "reference"],
-      ["revm2", "yes", "yes", "yes", "partly ²", "no", "yes"],
-      ["geth", "yes", "yes", "yes", "yes", "no", "yes"],
-      ["nethermind", "yes", "yes", "yes", "yes", "in-memory receipts ³", "yes"],
-      ["evmone", "no, from fixture", "yes", "yes", "yes", "no", "no"],
-      ["revme", "no, from fixture", "no", "yes", "yes", "no", "no"]
+      [
+        "erigon",
+        "yes",
+        "yes",
+        "yes",
+        "yes",
+        "receipts domain ¹",
+        "reference"
+      ],
+      [
+        "revm2",
+        "yes",
+        "yes",
+        "yes",
+        "partly ²",
+        "no",
+        "yes"
+      ],
+      [
+        "geth",
+        "yes",
+        "yes",
+        "yes",
+        "yes",
+        "no",
+        "yes"
+      ],
+      [
+        "nethermind",
+        "yes",
+        "yes",
+        "yes",
+        "yes",
+        "in-memory receipts ³",
+        "yes"
+      ],
+      [
+        "evmone",
+        "no, from fixture",
+        "yes",
+        "yes",
+        "yes",
+        "no",
+        "no"
+      ],
+      [
+        "revme",
+        "no, from fixture",
+        "no",
+        "yes",
+        "yes",
+        "no",
+        "no"
+      ]
     ],
     "foot": [
       "¹ erigon writes each receipt to its receipts domain inside the timed window (about 20 ms, 3% of evmbench_mint on 2026-12-07; no switch moves it out without node code); its end-of-test commit and flush is subtracted.",
@@ -38,10 +93,21 @@
   "node": [],
   "nodebal": [],
   "calls": {
-    "cols": ["at erigon's block", "ratio"],
+    "cols": [
+      "at erigon's block",
+      "ratio"
+    ],
     "rows": [
-      ["reth", "no ¹", "no"],
-      ["nethermind", "no ²", "no"]
+      [
+        "reth",
+        "no ¹",
+        "no"
+      ],
+      [
+        "nethermind",
+        "no ²",
+        "no"
+      ]
     ],
     "foot": [
       "¹ no reth: the reth database on the box is at block 26069228 and cannot sync, so there is no erigon/reth ratio until reth has a database at erigon's pinned block",
@@ -54,7 +120,8 @@
       "night-to-night moves include (*EVM).run % 64 layout shifts: the nightly does not equalize layout and the confirm re-runs do not check it; the EVM, sub-test and node tiers show their erigon build's offset since 2026-12-06"
     ],
     "changes": [
-      "points before a tier's commitment v3 switch are v2 (BAL-on 2026-11-22, BAL-off 2026-11-28, EVM 2026-11-29)"
+      "points before a tier's commitment v3 switch are v2 (BAL-on 2026-11-22, BAL-off 2026-11-28, EVM 2026-11-29)",
+      "BAL-on node tier: from the 2026-12-25 night the fixtures are EEST tests@v21.0.3 (1229 tests) and the other clients run release images, not tests-glamsterdam-devnet@v8.1.4 and devnet-8 images: nights before are not comparable"
     ]
   },
   "methodology": [
