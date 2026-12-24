@@ -6,7 +6,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 BENCHMARKOOR=${BENCHMARKOOR:-benchmarkoor} WORK=$(realpath -m "${WORK:-results/node}") MEMORY=${MEMORY:-32g}
-ERIGON_BASE=${ERIGON_BASE:-ethpandaops/erigon:glamsterdam-devnet-7@sha256:4023a007fe974301277fdcae8446e4c1c491dfefc92c762a81b70aaadb32d535}
+ERIGON_BASE=${ERIGON_BASE:-erigontech/erigon:main-8801f8e@sha256:fbefb6897887dcb9b5dd899a91f9f07b59a6241de06e13df482a54f86d70bcd5}
 D=$WORK/${NAME:-$TIER-$(date -u +%m%d%H%M)}
 declare -A REF
 mkdir -p "$D"

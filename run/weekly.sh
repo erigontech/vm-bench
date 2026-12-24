@@ -47,7 +47,7 @@ step "revme upgrade" up_revme
 step "evmone upgrade" up_evmone
 step "nethtest upgrade" up_nethtest
 
-# Node BAL-on: the newest image under each pinned devnet tag. The nightly measures node BAL-off for every client.
+# Node BAL-on: the image under each pinned tag. The nightly measures node BAL-off for every client.
 src=${ERIGON_MAIN:-$HOME/erigon-vmb-main}
 for c in reth nethermind geth besu ethrex nimbus; do
 	ref=$(sed -n "s/^\t\[$c\]=\([^@]*\)@.*/\1/p" run/nodebal.sh)

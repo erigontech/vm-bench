@@ -564,7 +564,7 @@ nodeSection("node", "node", "nodePass", ({ tests, cq, hero, nv, pp, rows }) => c
    `under 1 ms: ${FC}.`,
    ...Object.keys(cq).length ? [`cached VALID: in ${Object.keys(cq).length} more tests ${CV}. They show in the per-test table only: no family, hero or Worst families number uses them, for any client.`] : []]));
 const balNote = ({ tests, cq, nc, hc, hero, nv, pp, rows, extra }) => clientNote(
-  `Node tier: engine_newPayload Mgas/s on Amsterdam blocks (glamsterdam-devnet-8 fixtures), BAL on: the same EEST compute tests ` +
+  `Node tier: engine_newPayload Mgas/s on Amsterdam blocks (EEST tests@v21.0.3 fixtures; nights before the switch used glamsterdam-devnet-8 fixtures and do not compare), BAL on: the same EEST compute tests ` +
   `filled for Amsterdam, so every block carries its block access list and every client runs in its BAL mode with the instance flags of ethpandaops/benchmarkoor-tests. ` +
   `Genesis state per test (small state), newPayload Mgas/s, driven by benchmarkoor. ` +
   `Same memory limit, no cpuset, warm-up drop and two passes as the BAL-off section. ` +

@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # nodebal.sh [filter] [smoke filter]: BAL-on node tier. benchmarkoor newPayload Mgas/s over the Amsterdam fixtures that
-# run/balfix.sh builds (BALFIX, default balfix/) for erigon and the pinned glamsterdam-devnet-8 BAL-mode images of the
-# ethpandaops/benchmarkoor-tests clients.yaml. Smoke every client on <smoke filter> (one test); a client that fails it is reported
+# run/balfix.sh builds (BALFIX, default balfix/) for erigon and the pinned release images of the other clients in the BAL-mode
+# setup of the ethpandaops/benchmarkoor-tests clients.yaml. Smoke every client on <smoke filter> (one test); a client that fails it is reported
 # NOT_RUN and left out. Then <filter> in ORDER and reversed, then run/nodebal-csv.py into
 # history/<UTC time>/{nodebal,passbal,versions}.csv. SMOKE_ONLY=1 stops after the smoke. Env: see run/node-lib.sh.
 FILTER=${1:-value_150M} SMOKE=${2:-opcode_PUSH0-benchmark-gas-value_150M}
 TIER=bal ORDER=${ORDER:-"erigon reth nethermind geth besu ethrex nimbus"} PASS_TIMEOUT=2h
 declare -A IMG=(
-	[reth]=ethpandaops/reth:glamsterdam-devnet-8@sha256:b0ecb38ab4786d67b5a06fe81eec0e7a77f05be7a8e3ab54498f4ad0819879dc
-	[nethermind]=ethpandaops/nethermind:master@sha256:99cd7b2404e8eb84f75d38c36056754e09679b0b67a69bc6c86c3ae9809d0224
-	[geth]=ethpandaops/geth:master@sha256:58432f6a64144c6ea914092e267af257cae3107a8e3b1b639afdaec62ae72f0d
-	[besu]=ethpandaops/besu:main-cf89071@sha256:97f9d2b125a7c6610336d1c37e542307553deb2e5e48a3c6b76cc741accce77d
-	[ethrex]=ethpandaops/ethrex:main@sha256:d1ed78684159393fa801252ed4bda52743ee4399861a29d4adc18d9607def795
-	[nimbus]=ethpandaops/nimbus-eth1:glamsterdam-devnet-8@sha256:e3ffa4a47745753b651d5ef115807086cf5a448d2dca92bfb88520a49f93dd9e)
+	[reth]=ghcr.io/paradigmxyz/reth:v2.12.1@sha256:196fb068635d1364c58b8a0982ddcb975c6f04a0d74e0c6b47797e1b0e28586c
+	[nethermind]=nethermind/nethermind:2.3.0@sha256:659265e18d98c0d0acd3876d54d2c5177f5a57b0ab18c8ede66c19a8292bbd6f
+	[geth]=ethereum/client-go:v1.17.12@sha256:0574f31f1fa9b8327b59eea5ec347c4d3e9ea9ec63e958c8ed0c7a2c9d0a31e2
+	[besu]=hyperledger/besu:26.12.1@sha256:48f37aeb4881bb69394928ae383b3255d0a5026158a83af37469ba32ad6350e3
+	[ethrex]=ghcr.io/lambdaclass/ethrex:34.0.0@sha256:c087a0f61e851798f78cbc3c46d94027767c6286e205c3aaa945e9169fb9bd10
+	[nimbus]=statusim/nimbus-eth1:v0.4.5@sha256:e5a7681c76c4c5d41cea911f9405ea63a59cc189a512d3af18c1aa483a526778)
 # IMG_<client>=<image> overrides a pin (the weekly job passes each client's latest release).
 for c in "${!IMG[@]}"; do v=IMG_$c; [ -z "${!v:-}" ] || IMG[$c]=${!v}; done
 declare -A ARGS=(
@@ -30,7 +30,7 @@ SOURCE="          local_fixtures_dir: $BALFIX
           local_genesis_dir: $BALFIX/genesis"
 echo "filter=$FILTER smoke=$SMOKE fixtures=$BALFIX"
 {
-	echo 'fixtures,"EEST tests-glamsterdam-devnet@v8.1.4 tests/benchmark/compute, filled for Amsterdam at 150M gas with the geth glamsterdam-devnet-8 t8n"'
+	echo 'fixtures,"EEST tests@v21.0.3 tests/benchmark/compute, filled for Amsterdam at 150M gas with the geth v1.17.12 t8n"'
 	echo "erigon,$EV"
 	[ -n "${ERUN64:-}" ] && echo "erigon-run64,$ERUN64"
 	for c in $ORDER; do
@@ -41,7 +41,7 @@ echo "filter=$FILTER smoke=$SMOKE fixtures=$BALFIX"
 	printf 'modes,"'
 	for c in $ORDER; do printf '%s%s %s' "${sep:-}" $c "${ARGS[$c]:-defaults}"; sep="; "; done
 	echo '"'
-	echo 'missing,"14 of the 1177 tests are absent because filling them ran out of memory: blockhash (5), unchunkified_bytecode (7), bls12_pairing_uncachable with 24 pairs and block_full_access_list_and_data"'
+	echo 'missing,"8 of the 1237 tests are absent: EEST skips them at 150M gas (unchunkified_bytecode x7, bls12_pairing_uncachable with 24 pairs). The 5 blockhash tests each have their own genesis group, so the warm-up drop removes them"'
 } > "$D/versions.csv"
 
 instance_extra() {

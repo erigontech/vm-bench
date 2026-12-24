@@ -165,8 +165,8 @@ BENCHMARKOOR=<benchmarkoor>/bin/benchmarkoor ERIGON_SRC=<erigon checkout> CPUSET
   sha256 above, `benchmark_genesis.tar.gz` sha256 `cb545c1ed581920004ffded3a4ef73ec5f7e168fefbc1a2b6972e11cbe8beaa8`),
   every test filled for Osaka at 150M gas.
 - Clients: erigon is `make erigon` at the HEAD of a clean `ERIGON_SRC`, copied into
-  `ethpandaops/erigon:glamsterdam-devnet-7@sha256:4023a007fe97…` (Debian, glibc 2.41: build on a host with the same or an
-  older glibc), or any image in `ERIGON_IMAGE`. reth v2.7.0, nethermind 2.2.0 and geth v1.17.8 are the release images,
+  `erigontech/erigon:main-8801f8e@sha256:fbefb6897887…` (Debian 13, glibc 2.41: build on a host with the same or an
+  older glibc; the release images are Debian 12), or any image in `ERIGON_IMAGE`. reth v2.7.0, nethermind 2.2.0 and geth v1.17.8 are the release images,
   pinned by digest in `run/node.sh`; the run log prints the digest of every image it ran.
 - Method: every client first runs one smoke test, and the run stops unless all pass it. Then every client runs the whole
   filter (default `value_150M`, the 150M-gas tests) in a fresh container, in the order erigon, reth, nethermind, geth and
@@ -182,11 +182,11 @@ BENCHMARKOOR=<benchmarkoor>/bin/benchmarkoor ERIGON_SRC=<erigon checkout> CPUSET
 ## BAL-on node tier
 
 The same harness on Amsterdam blocks, where every block carries a block-level access list (EIP-7928) and every client
-runs in its BAL mode. No published release holds the benchmark tests filled for Amsterdam, so
-`run/balfix.sh` downloads the published set (release `balfix-glamsterdam-devnet-v8.1.4`, sha256 checked); `FILL=1 run/balfix.sh` rebuilds it from execution-specs `tests-glamsterdam-devnet@v8.1.4` (commit `7341820b5b39`),
-`tests/benchmark/compute`, Amsterdam, 150M gas, t8n = go-ethereum `glamsterdam-devnet-8` at `aa1f2fcf5129` built with
-go1.25.7, plus geth/besu/nethermind genesis files made from the `0xfcc99d2c100c8860` group of the v0.0.9
-`benchmark_genesis.tar.gz`. The fill needs [uv](https://docs.astral.sh/uv/), takes hours and up to ~20 GB of RAM per
+runs in its BAL mode. No published release holds the benchmark tests filled for Amsterdam at 150M gas, so
+`run/balfix.sh` downloads the published set (a vm-bench release asset, sha256 checked; not published yet for this set,
+use `FILL=1` until it is); `FILL=1 run/balfix.sh` rebuilds it from execution-specs `tests@v21.0.3` (commit `391d8a05d5cb`),
+`tests/benchmark/compute`, Amsterdam, 150M gas, t8n = go-ethereum `v1.17.12` (`d3ba1c855165`), plus geth/besu/nethermind
+genesis files made from the `0x5b5dd186e71b56ce` group of the `tests-benchmark@v0.0.11` `benchmark_genesis.tar.gz`. The fill needs [uv](https://docs.astral.sh/uv/), takes hours and up to ~20 GB of RAM per
 worker; the script ends with a digest of every test's fixture hash and fails if it differs from the published set.
 
 ```
@@ -195,15 +195,15 @@ BENCHMARKOOR=<benchmarkoor>/bin/benchmarkoor ERIGON_SRC=<erigon checkout> CPUSET
 ```
 
 - Clients: erigon as above, with `--exec.no-merge=true --exec.no-prune=true --exec.no-background-maintenance
-  --experimental.parallel-commitment`; reth, nethermind, geth, besu, ethrex and nimbus are the ethpandaops
-  glamsterdam-devnet-8 images with the BAL-mode flags of
+  --experimental.parallel-commitment`; reth, nethermind, geth, besu, ethrex and nimbus are the release images
+  (reth v2.12.1, nethermind 2.3.0, geth v1.17.12, besu 26.12.1, ethrex 34.0.0, nimbus-eth1 v0.4.5) with the BAL-mode flags of
   [benchmarkoor-tests](https://github.com/ethpandaops/benchmarkoor-tests) `clients.yaml`, pinned by digest in
   `run/nodebal.sh`. `ORDER` picks the clients.
 - Method: as the node tier, except that a client that fails the smoke test is left out (`NOT_RUN` in the log) and each
   client keeps the tests valid in both of its passes. Output: `history/<UTC time>/{nodebal,passbal,versions}.csv`.
 - What it is: Amsterdam gas costs and BAL parallel execution on a small state. What it is not: comparable to the Osaka
-  node tier cell by cell (Amsterdam reprices gas), and not the large-state number. 14 of the 1177 tests are absent:
-  filling them ran out of memory.
+  node tier cell by cell (Amsterdam reprices gas), and not the large-state number. 8 of the 1237 tests are absent: EEST
+  skips them at 150M gas. The 5 blockhash tests each have their own genesis group, so the warm-up drop removes them.
 
 ## RPC workloads
 
