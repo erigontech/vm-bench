@@ -1,0 +1,1 @@
+28279,2026-12-24T10:10:50Z,"execution/types, trie: cheaper receipts root for large receipts","root of 7 receipts x 5,000 logs      6.11 ms       2.72 ms       -55%     6.3 MB -> 45 KB"
