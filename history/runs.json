@@ -3802,5 +3802,47 @@
     "worse": [
       "one night, unconfirmed: EVM jumpdests x0.63, ipsilon_loop_with_many_jumpdests x0.81, calldataload_chained x0.88, codecopy x0.90, 27 more x0.91 to x0.97 (EVM offset 0 to 32, so these can be layout); BAL-off gas_op x0.85, comparison x0.91 (5), jumpi_fallthrough x0.92, clz_same x0.92, storage_access_cold_benchmark x0.92 (3), 11 more x0.93 to x0.96; BAL-on ripemd160_uncachable x0.92 (4), extcodecopy_warm x0.93 (5), codesize x0.93, 23 more x0.94 to x0.97; down 5% or more on two nights in a row: EVM ipsilon_JUMPDEST_n0 x0.94 then x0.86 (offset 0 to 0 to 32), BAL-on bn128_pairings_amortized x0.91 then x0.90 (offset 32 to 0 to 0); no cause checked"
     ]
+  },
+  {
+    "date": "2026-12-25",
+    "old": "7f6ac257ce9e58e43cfcff618abbbffca7ae7894",
+    "new": "d7810c71172d65c4183d47bd33880b5b0309743b",
+    "evm": {
+      "mgas": 1183.7,
+      "ratio": 0.855,
+      "best": "evmone",
+      "valid": 77,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.11"
+    },
+    "node": {
+      "mgas": 13599.4,
+      "ratio": 1.478,
+      "best": "nethermind",
+      "valid": 1073,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.9"
+    },
+    "nodebal": {
+      "mgas": 11970.5,
+      "ratio": 0.746,
+      "best": "reth",
+      "valid": 1222,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests@v21.0.3"
+    },
+    "note": "main 2026-12-24 d7810c7117; nightly 12-24 23:05 to 12-25 00:08 UTC; EVM Mgas/s x1.03, BAL-off Mgas/s x1.01; BAL-on fixtures change from glamsterdam-devnet@v8.1.4 to EEST tests@v21.0.3 (valid 1161 to 1222), so the BAL-on Mgas/s, ratio and families are not comparable with the 12-24 entry and get no ratio; BAL-on peers come from the nightly peer run at 00:04 (reth main-36251f07ff, nethermind main-20b0ca398c, geth, ethrex); the nightly measures once (no confirm.csv), so every family shift below is unconfirmed; (*EVM).run offset: EVM build moves from 32 to 0, BAL-on and BAL-off builds move from 0 to 32; failed rows: none",
+    "shipped": [
+      "EVM and execution: #28337 clear a frame's memory at reset, not at each grow (https://github.com/erigontech/erigon/pull/28337), #27051 defer unread ETH credits in parallel execution (https://github.com/erigontech/erigon/pull/27051), #28279 cheaper receipts root for large receipts (https://github.com/erigontech/erigon/pull/28279), #28167 faster newPayload decode of a large BAL and large transactions (https://github.com/erigontech/erigon/pull/28167), #28124 flush a startup batch while it executes (https://github.com/erigontech/erigon/pull/28124), #28302 retry sender touches before predecessor commit (https://github.com/erigontech/erigon/pull/28302); the rest (44 PRs) is CL, RPC, p2p, txpool and tests"
+    ],
+    "better": [
+      "one night, unconfirmed: EVM selfbalance x3.24, jumpdests x1.47, calldataload_chained x1.12, calldataload x1.11, jumpi_fallthrough x1.11, 16 more x1.04 to x1.10; BAL-off selfbalance x2.07 (2), block_full_data x1.33 (2), ripemd160 x1.20, bls12_g2_msm x1.18 (4), gas_op x1.17, 22 more x1.03 to x1.16; selfbalance is back up in both tiers after the 12-20 layout drop (offsets moved again); no cause checked"
+    ],
+    "worse": [
+      "one night, unconfirmed: EVM push_truncated_data x0.89, return_revert x0.91, sibling_frame_memory x0.91, 5 more x0.93 to x0.94 incl. msize x0.94 (#28337 changes frame memory, not checked); BAL-off jumpdests x0.71, jumpi_fallthrough x0.87, iszero x0.89, clz_diff x0.91, shifts x0.92 (2), keccak x0.93 (18), 21 more x0.93 to x0.97 (BAL-off offset 0 to 32, so these can be layout); down 5% or more on two nights in a row: BAL-off jumpi_fallthrough x0.92 then x0.87 (offset 0 to 0 to 32); no cause checked"
+    ]
   }
 ]
