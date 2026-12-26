@@ -2,7 +2,8 @@
 # stateactor-mount.sh <dir>: mount the XFS volume of a state-actor snapshot on <dir> (created on first use as <dir>.xfs, a sparse
 # file on the box's ext4). The stateful suites recreate the container per test from the pristine datadir; on XFS (reflink=1)
 # overlayfs copies a file up by reflink, so reth's ~300 GB mdbx.dat costs no copy per test. ext4 has no reflink.
-# Size: SA_XFS_SIZE (default 1300G, sparse: only written blocks use disk).
+# Size: SA_XFS_SIZE (default 1300G, sparse: only written blocks use disk). XFS writes freed blocks elsewhere before it reuses
+# them, so the file grows past the data in it until fstrim punches the holes back: the build and every arm trim it.
 set -euo pipefail
 D=${1:?dir} IMG=$1.xfs
 mountpoint -q "$D" && exit 0

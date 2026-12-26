@@ -43,13 +43,16 @@ for C in $CS; do
 		--seed="$(val seed)" --fork="$(val fork)" --gas-limit="$(val gas_limit)" ${bf:+--base-fee=$bf} > /dev/null || exit 1
 	docker logs -f "sa-$S-$C" > "$STATE/$S/build-$C.log" 2>&1 &
 done
+trim() { [ $S = v2 ] || [ $S = v3 ] || sudo -n fstrim "$STATE/$S"; } # the sparse XFS file keeps deleted blocks until trimmed
 running() { for n in "${N[@]}"; do [ "$(docker inspect -f '{{.State.Running}}' "$n" 2> /dev/null)" = true ] && return 0; done; return 1; }
-on=1
+on=1 k=0
 while running; do
+	[ $((++k % 60)) = 0 ] && trim
 	if [ $on = 1 ] && held; then for n in "${N[@]}"; do docker pause "$n" > /dev/null 2>&1; done; exec 8>&-; on=0; echo "paused for the nightly/weekly $(date -u +%T)"
 	elif [ $on = 0 ] && ! held && box; then for n in "${N[@]}"; do docker unpause "$n" > /dev/null 2>&1; done; on=1; echo "resumed $(date -u +%T)"; fi
 	sleep 10
 done
+trim
 rc=0
 for C in $CS; do
 	r=$(docker wait "sa-$S-$C"); [ "$r" = 0 ] || rc=1

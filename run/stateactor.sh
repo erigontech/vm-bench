@@ -154,6 +154,7 @@ YML
 	echo "=== $2 rc=$rc bin=${bin:-none} $(summary "$D/run-$2.log") $(date -u +%T)"
 	[ $1 != erigon ] || [[ $ERIGON_IMAGE != vm-bench-erigon:* ]] || [ "$bin" = "${ERIGON_IMAGE##*:}" ] || fail "SHA_MISMATCH $2 image=$ERIGON_IMAGE bin=${bin:-none}"
 	[ -d "$OV" ] && sudo -n rm -rf "${OV:?}"
+	sudo -n fstrim "$STATE/$SNAP" # give the sparse volume file back the blocks of the overlay
 }
 
 SMOKE=${SMOKE:-$(jq -r 'keys[0]' "$(find "$FX" -name '*.json' -path '*blockchain_tests*' ! -path '*/.meta/*' ! -path '*/pre_run/*' | sort | head -1)")}
