@@ -3844,5 +3844,48 @@
     "worse": [
       "one night, unconfirmed: EVM push_truncated_data x0.89, return_revert x0.91, sibling_frame_memory x0.91, 5 more x0.93 to x0.94 incl. msize x0.94 (#28337 changes frame memory, not checked); BAL-off jumpdests x0.71, jumpi_fallthrough x0.87, iszero x0.89, clz_diff x0.91, shifts x0.92 (2), keccak x0.93 (18), 21 more x0.93 to x0.97 (BAL-off offset 0 to 32, so these can be layout); down 5% or more on two nights in a row: BAL-off jumpi_fallthrough x0.92 then x0.87 (offset 0 to 0 to 32); no cause checked"
     ]
+  },
+  {
+    "date": "2026-12-26",
+    "old": "d7810c71172d65c4183d47bd33880b5b0309743b",
+    "new": "d18594354da86d47233e33092322c7190cbfff91",
+    "evm": {
+      "mgas": 1191.5,
+      "ratio": 0.873,
+      "best": "evmone",
+      "valid": 76,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.11"
+    },
+    "node": {
+      "mgas": 13815.8,
+      "ratio": 1.502,
+      "best": "nethermind",
+      "valid": 1073,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.9"
+    },
+    "nodebal": {
+      "mgas": 12183.6,
+      "ratio": 0.779,
+      "best": "reth",
+      "valid": 1222,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests@v21.0.3"
+    },
+    "note": "main 2026-12-25 d18594354d; nightly 12-25 23:06 to 12-26 00:10 UTC; EVM Mgas/s x1.01, BAL-off Mgas/s x1.02, BAL-on Mgas/s x1.02 (same fixtures as 12-25, valid 1222 both nights); 3 EVM JUMPDEST files (jumpdests, ipsilon_JUMPDEST_n0, ipsilon_loop_with_many_jumpdests) now take 205 ms instead of 850 ms raw and fall under the EVM timing filter, so EVM valid goes from 77 to 76 and they leave the EVM figures; the nightly measures once (no confirm.csv), so every family shift below is unconfirmed; (*EVM).run offset: EVM build moves from 0 to 32, BAL-on and BAL-off builds move from 32 to 0; failed rows: none",
+    "shipped": [
+      "EVM and execution: #28334 step over JUMPDEST runs, in-place SIGNEXTEND and shifts (https://github.com/erigontech/erigon/pull/28334), #28136 faster zero-length copies and KECCAK256 of memory (https://github.com/erigontech/erigon/pull/28136), #28359 hash code for the jumpdest cache only on a second miss (https://github.com/erigontech/erigon/pull/28359), #28406 build the BLOCKHASH cache only on first use (https://github.com/erigontech/erigon/pull/28406), #28361 drop the DIV power-of-two shortcut (https://github.com/erigontech/erigon/pull/28361), #28448 keep invalid ecrecover inputs out of the precompile cache (https://github.com/erigontech/erigon/pull/28448), #28344 skip repeated trace-index writes in proxy call loops (https://github.com/erigontech/erigon/pull/28344), #28402 cmd/evm parses each block-test fixture once (https://github.com/erigontech/erigon/pull/28402), #28411 cmd/evm prefaults the keccak and sender caches (https://github.com/erigontech/erigon/pull/28411); the rest (42 PRs) is CL, RPC, p2p, txpool, CI and tests"
+    ],
+    "better": [
+      "one night, unconfirmed: jumpdests x6.75 BAL-off, x6.89 BAL-on (#28334); keccak x1.38 EVM, x1.26 (18) BAL-off, x1.22 (18) BAL-on (#28136); EVM returndatacopy x1.37, calldatacopy_from_call x1.35, calldatacopy_from_origin x1.27, codecopy x1.24 (#28136 zero-length copies, likely), signextend x1.11 (2, #28334), 21 more x1.03 to x1.30; BAL-off jumpi_fallthrough x1.22, alt_bn128 x1.12 (20), 27 more x1.03 to x1.20; BAL-on msize x1.26 (5), stacked_storage_commit x1.17 (3), 44 more x1.03 to x1.17"
+    ],
+    "worse": [
+      "one night, unconfirmed: EVM blockhash x0.75 (#28406 changes the BLOCKHASH cache, not checked), calldatasize x0.84, pc_op x0.85, 37 more x0.90 to x0.97; BAL-off not_op x0.81, returndatasize_zero x0.82, clz_same x0.85, create x0.95 (20), 21 more x0.88 to x0.97; BAL-on tload x0.79 (4), not_op x0.81, create x0.89 (20), return_revert x0.91 (10), 21 more x0.87 to x0.97 (offsets moved in all tiers, so single rows can be layout)",
+      "down 5% or more on two nights in a row: EVM gas_op x0.93 then x0.93, codesize x0.93 then x0.95; both files are in run/layout-sensitive.txt and the EVM offset went 32 to 0 to 32; no cause checked"
+    ]
   }
 ]
