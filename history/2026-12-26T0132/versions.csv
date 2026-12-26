@@ -1,0 +1,11 @@
+fixtures,"EEST tests@v21.0.3 tests/benchmark/compute, filled for Amsterdam at 150M gas with the geth v1.17.12 t8n"
+erigon,main-d18594354d
+erigon-run64,0
+reth,v2.12.1@196fb068635d
+nethermind,2.3.0@659265e18d98
+geth,v1.17.12@0574f31f1fa9
+besu,26.12.1@48f37aeb4881
+ethrex,34.0.0@c087a0f61e85
+nimbus,v0.4.5@e5a7681c76c4
+modes,"reth defaults; nethermind --FlatDb.Enabled=true --FlatDb.CompactionOffset=0 --FlatDb.MinReorgDepth=1024 --FlatDb.MaxReorgDepth=1024 --Blocks.ParallelExecution=true --Blocks.ParallelExecutionBatchRead=true --Blocks.PrecompileCacheMaxKilobytes=0; geth --cache.noprecompile --engine.maxreorgdepth=1024; besu --Xplugin-rocksdb-high-spec-enabled=true --Xbal-perfect-parallelization-enabled=true --Xbal-state-root-enabled=true; ethrex --skip-genesis-validation --no-precompile-cache; nimbus defaults"
+missing,"8 of the 1237 tests are absent: EEST skips them at 150M gas (unchunkified_bytecode x7, bls12_pairing_uncachable with 24 pairs). The 5 blockhash tests each have their own genesis group, so the warm-up drop removes them"
