@@ -1,0 +1,9 @@
+fixtures,"EEST tests@v21.0.3 tests/benchmark/compute, filled for Amsterdam at 150M gas with the geth v1.17.12 t8n"
+erigon,main-d18594354d
+erigon-run64,0
+reth,main-77602b2595 (ethpandaops/reth@fd01f0d7d6de974b94d6a1da128fac87ea8a958452b58915abf3d48523479b77)
+nethermind,main-80777610c8 (ethpandaops/nethermind@c1dd53415f2b5057aedeeb6075e2f5a6161943d871144410647c73cf97381725)
+geth,main-7d452b5f (ethpandaops/geth@d804e4d93562e0702d08cb56e299722383d53c2f851285339ce2ee5448587515)
+ethrex,main-cf6bae0197 (ethpandaops/ethrex@384bdf450587bd4e7bd04bcad01def90dc20b149a9098769fe3bbde6da9750b6)
+modes,"reth defaults; nethermind --FlatDb.Enabled=true --FlatDb.CompactionOffset=0 --FlatDb.MinReorgDepth=1024 --FlatDb.MaxReorgDepth=1024 --Blocks.ParallelExecution=true --Blocks.ParallelExecutionBatchRead=true --Blocks.PrecompileCacheMaxKilobytes=0; geth --cache.noprecompile --engine.maxreorgdepth=1024; ethrex --skip-genesis-validation --no-precompile-cache"
+missing,"8 of the 1237 tests are absent: EEST skips them at 150M gas (unchunkified_bytecode x7, bls12_pairing_uncachable with 24 pairs). The 5 blockhash tests each have their own genesis group, so the warm-up drop removes them"
