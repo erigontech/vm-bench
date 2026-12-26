@@ -41,7 +41,7 @@ for C in $CS; do
 	docker run -d --name "sa-$S-$C" --user "$(id -u):$(id -g)" --cpuset-cpus "${BUILD_CPUS:-0,1,2,8,9,10}" --cpu-shares 2 --blkio-weight 10 \
 		-v "$OUT:$OUT" -v "$SPEC:$SPEC:ro" "$IMAGE" --db="$OUT" --client="$C" --target-size="$(val target_size)" --spec="$SPEC" \
 		--seed="$(val seed)" --fork="$(val fork)" --gas-limit="$(val gas_limit)" ${bf:+--base-fee=$bf} > /dev/null || exit 1
-	docker logs -f "sa-$S-$C" > "$STATE/$S/build-$C.log" 2>&1 &
+	docker logs -f "sa-$S-$C" > "$STATE/$S/build-$C.log" 2>&1 8>&- & # 8>&-: a child holding the box-lock fd keeps the lock after the pause lets it go
 done
 trim() { [ $S = v2 ] || [ $S = v3 ] || sudo -n fstrim "$STATE/$S"; } # the sparse XFS file keeps deleted blocks until trimmed
 running() { for n in "${N[@]}"; do [ "$(docker inspect -f '{{.State.Running}}' "$n" 2> /dev/null)" = true ] && return 0; done; return 1; }
