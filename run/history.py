@@ -17,7 +17,7 @@ def stale(run, old):
     return when(run["date"]) - when(old["date"]) > datetime.timedelta(days=PEER_DAYS) or run["versions"].get("fixtures") != old["versions"].get("fixtures")
 src, page, branch = (root / sys.argv[1], root / sys.argv[2], sys.argv[3]) if len(sys.argv) > 3 else (root / "history", root / "docs" / "index.html", None)
 for d in sorted(p for p in src.iterdir() if p.is_dir()):
-    run = {"date": d.name, "versions": {}, "calls": {}, "bt": {}, "node": {}, "nodePass": {}, "nodebal": {}, "nodebalPass": {}, "nodeStale": [], "nodebalStale": [], "callsneth": {}, "st": {}, "stArms": [], "callsprof": {}}
+    run = {"date": d.name, "versions": {}, "calls": {}, "bt": {}, "node": {}, "nodePass": {}, "nodebal": {}, "nodebalPass": {}, "nodeStale": [], "nodebalStale": [], "callsneth": {}, "st": {}, "stArms": [], "callsprof": {}, "sa": {}}
     if (d / "errors.txt").exists():
         run["errors"] = (d / "errors.txt").read_text().split("\n")[:-1]
     for f in d.glob("*.csv"):
@@ -43,6 +43,10 @@ for d in sorted(p for p in src.iterdir() if p.is_dir()):
             for test, client, mgas in csv.reader(open(f)):
                 if client not in hidden:
                     run[f.stem].setdefault(test, {})[client] = float(mgas)
+            continue
+        if f.name.startswith("sa-"):  # run/stateactor-weekly.sh: sa-<suite>.csv, test,client,Mgas/s
+            for test, client, mgas in csv.reader(open(f)):
+                run["sa"].setdefault(f.stem[3:], {}).setdefault(test, {})[client] = float(mgas)
             continue
         if f.name in ("pass.csv", "passbal.csv"):
             run["nodePass" if f.name == "pass.csv" else "nodebalPass"] = {client: float(r) for client, r in csv.reader(open(f)) if client not in hidden}
@@ -140,6 +144,10 @@ for ks in (("node", "nodePass"), ("nodebal", "nodebalPass"), ("bt",), ("st", "st
         if run is not keep:
             for k in ks:
                 run[k] = {}
+# State-actor suites: each suite's latest run only.
+for suite in {x for r in runs for x in r["sa"]}:
+    for run in [r for r in runs if suite in r["sa"]][:-1]:
+        del run["sa"][suite]
 for run in runs:
     for k in ("node", "nodebal"):
         run[k + "Cached"] = {t: run[k].pop(t) for t in cachedValid & run[k].keys()}

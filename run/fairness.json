@@ -132,5 +132,18 @@
     "5. Pinned hardware and external RSS: every EVM-tier client runs on the same one pinned core (taskset); since 2026-12-06 its peak RSS comes from wait4 outside the client, and host CPU, RAM and kernel go with client SHAs into versions.csv.",
     "6. Statistics: geometric means across workloads; per cell the best of 3 runs (EVM tier repeats within 0.4%, nethermind within 4%); no p50/p95/IQR or significance tests; failed and grey cells are shown, not dropped.",
     "7. Reference and history: every table keeps all clients, geth included; the page is rebuilt from the committed history/ snapshots (run/history.py), and the Progress journal records each night's changes."
-  ]
+  ],
+  "sa": {
+    "lab": [
+      "Datadir: the state-actor/v4 datadir sits on an XFS volume (a sparse file on the box's ext4 RAID, loop device with direct I/O) and every run and every stateful test gets an overlayfs over it, whose copy-up is a reflink; the Lab restores the datadir with schelk on its own disk. Both clients run on the same volume the same way.",
+      "Container runtime: docker; the Lab runs podman.",
+      "glamsterdam suites: erigon is main built here (make erigon at main, on the ethpandaops/erigon:glamsterdam-devnet-7 base image); the Lab runs the ethpandaops/erigon:main image, which can be another main commit.",
+      "hegota suites: erigon is the Lab's image, ethpandaops/erigon:hegota-devnet-0-override-bogota (erigontech/erigon#27974), not main: main has no --override.bogota.",
+      "Same as the Lab: the client instances and flags of the suite's clients.yaml, the cpuset 3,11,4,12,5,13,6,14,7,15 at 3.6 GHz without turbo, 32 GB memory, no swap, the rollback of the suite (none for compute, a fresh container per test for stateful). Another machine than the Lab's, so compare erigon with reth here, not Mgas/s with the Lab's.",
+      "Two passes per client (erigon, reth, reth, erigon); a test's Mgas/s is the mean of the passes."
+    ],
+    "changes": [
+      "2026-12-26: new tier, the four state-actor-v4 suites, weekly on Sunday."
+    ]
+  }
 }
