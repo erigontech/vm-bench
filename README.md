@@ -207,36 +207,46 @@ BENCHMARKOOR=<benchmarkoor>/bin/benchmarkoor ERIGON_SRC=<erigon checkout> CPUSET
 
 ## State-actor suites
 
-The suites [benchmarkoor.core.ethpandaops.io/suites](https://benchmarkoor.core.ethpandaops.io/suites) lists, run from the
-upstream [benchmarkoor-tests](https://github.com/ethpandaops/benchmarkoor-tests) configs, so erigon is measured on the
-same blocks and the same state as there:
+The state-actor-v4 suites [benchmarkoor.core.ethpandaops.io/suites](https://benchmarkoor.core.ethpandaops.io/suites) lists,
+run from the upstream [benchmarkoor-tests](https://github.com/ethpandaops/benchmarkoor-tests) configs (`BT_REF`, default
+a50a05e), so erigon and reth are measured on the same blocks and the same state as there. One state serves all four:
 
-| suite | `run/stateactor.sh` | state | fork | tests |
+| suite | `run/stateactor.sh` | context | fork | erigon |
 |---|---|---|---|---|
-| state-actor-glamsterdam-compute-full | `gl-compute` | state-actor/v2 | amsterdam | 1774 |
-| state-actor-glamsterdam-stateful-full | `gl-stateful` | state-actor/v2 | amsterdam | 370 |
-| state-actor-hegota-devnet-0-compute | `he-compute` | state-actor/v3 | bogota | 30 |
-| state-actor-hegota-devnet-0-stateful | `he-stateful` | state-actor/v3 | bogota | 100 |
+| state-actor-v4-glamsterdam-compute-full | `gl-compute` | state-actor/v4/glamsterdam | amsterdam | main |
+| state-actor-v4-glamsterdam-stateful-full | `gl-stateful` | state-actor/v4/glamsterdam | amsterdam | main |
+| state-actor-v4-hegota-devnet-0-compute | `he-compute` | state-actor/v4/hegota-devnet-0 | bogota at 1 | clients.yaml image |
+| state-actor-v4-hegota-devnet-0-stateful | `he-stateful` | state-actor/v4/hegota-devnet-0 | bogota at 1 | clients.yaml image |
 
 ```
 ERIGON_SRC=<erigon checkout> ERIGON_REF=main run/stateactor.sh gl-compute    # ORDER="erigon reth" PASSES=2 by default
+run/stateactor-weekly.sh                                                    # all four, snapshot, page (cron: Sunday 01:00 UTC)
 ```
 
-- State: each client's own state-actor datadir, built by the upstream `datadirs/state-actor/<v2|v3>/builder.yaml` (seed 42,
-  350 GB target; ~520 GB for erigon, ~590 GB for reth) into `$STATE/<v2|v3>/<client>` on first use. It needs a recent
-  benchmarkoor (`BUILDER`). The fixtures expect the genesis state root in the release's `state-actor-manifest.json`; the
-  datadir's own manifest must show the same root.
-- Fixtures: the release the suite's runner file names, downloaded once into `$FX/<suite>`.
+- Schedule: `run/stateactor-weekly.sh` from cron on Sunday 01:00 UTC
+  (`0 1 * * 0 flock -n /tmp/vmbench-sa.lock ~/vm-bench/run/stateactor-weekly.sh >> ~/vm-bench/stateactor-weekly.log 2>&1`):
+  the Saturday nightly ends around 00:15, Sunday has no weekly, and `UNTIL` (19:00 UTC) stops the last arm before the 19:30
+  nightly. Shortest suite first (he-compute, he-stateful, gl-stateful, gl-compute). Each suite lands in
+  `history/<stamp>/sa-<suite>.csv` (test,client,Mgas/s) with `sa-<suite>-*` lines in `versions.csv`; the page shows each
+  suite's latest run and the self-check flags a suite older than 8 days.
+- State: each client's own state-actor/v4 datadir (upstream `datadirs/state-actor/v4/builder.yaml`: seed 42, 350 GB target,
+  genesis base fee 0), built by `run/stateactor-build.sh v4 erigon reth` (both clients in parallel; it holds
+  `/tmp/n5bench.lock` and pauses while the nightly, weekly or this tier runs) into `$STATE/v4/<client>`. `$STATE/v4` is an XFS
+  volume (`run/stateactor-mount.sh`: a sparse `$STATE/v4.xfs` on a loop device): the stateful suites recreate the container
+  per test, and on XFS overlayfs copies reth's ~300 GB `mdbx.dat` up by reflink instead of copying it (on ext4 that copy ran
+  past benchmarkoor's 120 s RPC wait). The fixtures expect the genesis state root in the release's
+  `state-actor-manifest.json`; the datadir's own manifest must show the same root.
+- Fixtures: the release the suite's runner file names, downloaded once into `$FX/<release>`.
 - Run: the upstream run config (datadir, context, test-source runner and `clients.yaml` files, so the client flags are
   upstream's), then the lab overrides: overlayfs over the datadir instead of schelk, docker instead of podman, the lab cpuset
   `3,11,4,12,5,13,6,14,7,15` with the 3.6 GHz cpufreq lock and 32 GB, no live reporting or upload. Runs go through the cpufreq
-  launcher `LAUNCHER` under `/tmp/n5bench.lock` and then `/tmp/bench.lock`. Erigon is `make erigon` at `ERIGON_REF`, other
-  clients are the `clients.yaml` images pinned to the digest pulled at the start (the log prints it).
+  launcher `LAUNCHER` under `/tmp/n5bench.lock` and then `/tmp/bench.lock`. Other clients are the `clients.yaml` images
+  pinned to the digest pulled at the start (the log prints it). What differs from the Lab is in `run/fairness.json` (`sa`).
+- Hegota: erigon main has no `--override.bogota` (upstream runs erigontech/erigon#27974), so `he-*` run the erigon image the
+  hegota-devnet-0 `clients.yaml` names, as the Lab does.
 - Method: every client smokes one test, then `PASSES` passes over the suite in `ORDER` and reversed. A test counts for a
   client when it passed in every pass; `stateactor.csv` holds Mgas/s of the test block per test and client, and the log ends
   with the geomean over the tests every client passed.
-- Hegota: erigon main has no `--override.bogota` (upstream runs erigontech/erigon#27974 on the hegota-devnet-0 branch),
-  and the hegota-devnet-0 EIP work is not merged into main, so `he-*` does not run on main yet.
 
 ## RPC workloads
 
