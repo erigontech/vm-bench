@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fails (exit 1) when an erigon section's newest history snapshot is older than 36 h (eth_call: 26 h), when the newest eth_call run has a
+"""Fails (exit 1) when an erigon section's newest history snapshot is older than 36 h (eth_call: 26 h; the weekly state-actor suites: 8 days), when the newest eth_call run has a
 row both clients ran at the fixture's block where erigon's gasUsed differs from reth's, or another client's weekly
 "(measured <date>)" label on the page is older than 8 days, or a client failed a node-tier smoke test (SMOKE_FAIL in
 $SMOKE_REPORT, default ~/vm-bench-weekly.txt); writes the verdict to the marker file. A section listed in
@@ -15,9 +15,10 @@ root = pathlib.Path(__file__).resolve().parent.parent
 marker = pathlib.Path(os.environ.get("SELFCHECK_MARKER", pathlib.Path.home() / "vm-bench-selfcheck.txt"))
 sections = {"EEST blocks": "blocktest.csv", "EEST sub-tests": "subtests.csv", "newPayload BAL-off": "node.csv",
             "newPayload BAL-on": "nodebal.csv", "eth_call": "calls.csv",
-            "Goal: Lab win rate": "winrate.csv", "Goal: merged wins": "wins.csv"}
+            "Goal: Lab win rate": "winrate.csv", "Goal: merged wins": "wins.csv",
+            **{f"State-actor {x}": f"sa-{x}.csv" for x in ("gl-compute", "gl-stateful", "he-compute", "he-stateful")}}
 # The eth_call nightly runs at 14:30 UTC and this check after midnight, so one missed night is only ~33 h old here.
-max_age_h = {"eth_call": 26}
+max_age_h = {"eth_call": 26, **{f"State-actor {x}": 8 * 24 for x in ("gl-compute", "gl-stateful", "he-compute", "he-stateful")}}  # weekly tier
 paused_file = root / "run" / "paused-sections.txt"
 paused = paused_file.read_text().split("\n") if paused_file.exists() else []
 paused = [name for name in paused if name in sections]
