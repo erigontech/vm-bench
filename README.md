@@ -225,7 +225,7 @@ run/stateactor-weekly.sh                                                    # al
 
 - Schedule: `run/stateactor-weekly.sh` from cron on Sunday 01:00 UTC
   (`0 1 * * 0 flock -n /tmp/vmbench-sa.lock ~/vm-bench/run/stateactor-weekly.sh >> ~/vm-bench/stateactor-weekly.log 2>&1`):
-  the Saturday nightly ends around 00:15, Sunday has no weekly, and `UNTIL` (19:00 UTC) stops the last arm before the 19:30
+  the Saturday nightly ends around 00:15, Sunday has no weekly, and `UNTIL` (16:00 UTC) stops the last arm before the 16:00 hot-key job and the 19:30
   nightly. Shortest suite first (he-compute, he-stateful, gl-stateful, gl-compute). Each suite lands in
   `history/<stamp>/sa-<suite>.csv` (test,client,Mgas/s) with `sa-<suite>-*` lines in `versions.csv`; the page shows each
   suite's latest run and the self-check flags a suite older than 8 days.

@@ -169,5 +169,5 @@ echo "SMOKE ok:$ok"
 for c in $ok; do arm $c p1-$c "$FILTER" "$PASS_TIMEOUT"; done
 [ "$PASSES" = 2 ] && for c in $(printf '%s\n' $ok | tac); do arm $c p2-$c "$FILTER" "$PASS_TIMEOUT"; done
 exec 9>&- 8>&-
-python3 run/stateactor-csv.py "$D" $ok || fail CSV_FAIL
+python3 "$ROOT/run/stateactor-csv.py" "$D" $ok || fail CSV_FAIL
 echo STATEACTOR_DONE

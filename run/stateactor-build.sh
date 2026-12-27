@@ -24,7 +24,7 @@ awk '/^    spec:$/{f=1;next} f && /^ {0,4}[^ #]/{f=0} f{print substr($0,7)}' "$Y
 grep -q '^entities:' "$SPEC" || { echo "no spec in $Y"; exit 1; }
 held() { # the nightly or weekly runs: read /proc/locks (a flock probe at 19:30 would make the nightly's flock -n skip)
 	local f i
-	for f in /tmp/vmbench.lock /tmp/vmbench-weekly.lock /tmp/vmbench-sa.lock; do
+	for f in /tmp/vmbench.lock /tmp/vmbench-weekly.lock; do # not vmbench-sa.lock: the state-actor weekly runs this build itself
 		[ -e $f ] || continue; i=$(stat -c %i $f)
 		awk -v i=$i '$2 != "->" {split($6, a, ":"); if (a[3] == i) f = 1} END {exit !f}' /proc/locks && return 0
 	done
