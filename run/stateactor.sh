@@ -71,7 +71,8 @@ declare -A IMG
 for c in $ORDER; do [ $c = erigon ] || IMG[$c]=$(img_of $c); done
 . "$ROOT/run/node-lib.sh"
 EREF=$ERIGON_IMAGE
-[[ $EREF == vm-bench-erigon:* ]] && EREF="main-${EREF##*:}" || EREF=$(docker image inspect --format '{{index .RepoDigests 0}}' "$EREF" 2> /dev/null || echo "$EREF")
+if [[ $EREF == vm-bench-erigon:* ]]; then EREF=main-${EREF##*:}
+else d=$(docker image inspect --format '{{index .RepoDigests 0}}' "$EREF" 2> /dev/null) && EREF=${EREF%@*}@${d#*@}; fi # keep the tag, as REF does
 {
 	echo "sa-$SUITE-erigon,$EREF"
 	for c in $ORDER; do [ $c = erigon ] || echo "sa-$SUITE-$c,${REF[$c]}"; done
