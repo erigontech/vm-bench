@@ -1,0 +1,9 @@
+sa-he-compute-erigon,ethpandaops/erigon:hegota-devnet-0-override-bogota@sha256:a82809ca085d36c4223067a8429099864e534daca3b44f411f0a542af569dc07
+sa-he-compute-reth,ethpandaops/reth:hegota-devnet-0@sha256:a617b562af9b5ac4ceee91ffbc84a700bb01dc53ed5b37f046781a798ad7b7aa
+sa-he-compute-tests,benchmarkoor-tests a50a05e v4/hegota-devnet-0 compute; fixtures eest-payloads-state-actor-v4-bogota-compute-9f3366c8-20261221-191717
+sa-he-stateful-erigon,ethpandaops/erigon:hegota-devnet-0-override-bogota@sha256:a82809ca085d36c4223067a8429099864e534daca3b44f411f0a542af569dc07
+sa-he-stateful-reth,ethpandaops/reth:hegota-devnet-0@sha256:a617b562af9b5ac4ceee91ffbc84a700bb01dc53ed5b37f046781a798ad7b7aa
+sa-he-stateful-tests,benchmarkoor-tests a50a05e v4/hegota-devnet-0 stateful; fixtures eest-payloads-state-actor-v4-bogota-stateful-9f3366c8-20261221-184528
+sa-gl-stateful-erigon,main-760b6d92ee84
+sa-gl-stateful-reth,ethpandaops/reth:main@sha256:19f19f48bc5358d3a3f39bfeeb717d7626507031b81b811559378fb994f0d0a4
+sa-gl-stateful-tests,benchmarkoor-tests a50a05e v4/glamsterdam stateful; fixtures eest-payloads-state-actor-v4-amsterdam-stateful-1730ac30-20261221-184511
