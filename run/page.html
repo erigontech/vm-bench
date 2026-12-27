@@ -588,7 +588,7 @@ const nodebalFam = nodeSection("nodebal", "nodebal", "nodebalPass", balNote);
   const SA = [["gl-compute", "state-actor-v4-glamsterdam-compute-full"], ["gl-stateful", "state-actor-v4-glamsterdam-stateful-full"],
     ["he-compute", "state-actor-v4-hegota-devnet-0-compute"], ["he-stateful", "state-actor-v4-hegota-devnet-0-stateful"]];
   const img = v => /@sha256:/.test(v || "") ? v.replace(/@sha256:(.{12}).*/, " @$1") : buildName(v);
-  const label = t => t.split("::").pop().replace(/fork_\w+-blockchain_test_engine_x-/, "").replace(/-?benchmark-gas-value_\d+M/, "").replace("[]", "");
+  const label = t => t.split("::").pop().replace(/fork_\w+-blockchain_test_\w*engine(_x)?-/, "").replace(/-?benchmark-gas-value_\d+M/, "").replace("[]", "");
   const html = SA.flatMap(([k, lab]) => {
     const run = [...data.runs].reverse().find(r => r.sa?.[k]);
     if (!run) return [];
