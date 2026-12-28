@@ -3887,5 +3887,89 @@
       "one night, unconfirmed: EVM blockhash x0.75 (#28406 changes the BLOCKHASH cache, not checked), calldatasize x0.84, pc_op x0.85, 37 more x0.90 to x0.97; BAL-off not_op x0.81, returndatasize_zero x0.82, clz_same x0.85, create x0.95 (20), 21 more x0.88 to x0.97; BAL-on tload x0.79 (4), not_op x0.81, create x0.89 (20), return_revert x0.91 (10), 21 more x0.87 to x0.97 (offsets moved in all tiers, so single rows can be layout)",
       "down 5% or more on two nights in a row: EVM gas_op x0.93 then x0.93, codesize x0.93 then x0.95; both files are in run/layout-sensitive.txt and the EVM offset went 32 to 0 to 32; no cause checked"
     ]
+  },
+  {
+    "date": "2026-12-27",
+    "old": "d18594354da86d47233e33092322c7190cbfff91",
+    "new": "d247e69a8fe8100482f6f0c6992adae8573b0d27",
+    "evm": {
+      "mgas": 1245.1,
+      "ratio": 0.89,
+      "best": "evmone",
+      "valid": 76,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.11"
+    },
+    "node": {
+      "mgas": 14011.2,
+      "ratio": 1.532,
+      "best": "nethermind",
+      "valid": 1073,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.9"
+    },
+    "nodebal": {
+      "mgas": 12280.4,
+      "ratio": 0.779,
+      "best": "reth",
+      "valid": 1222,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests@v21.0.3"
+    },
+    "note": "main 2026-12-26 d247e69a8f; nightly 12-27 03:46 to 04:46 UTC (late start, after the 12-27 journal job, so it is journaled one day later; cause not checked); EVM Mgas/s x1.05, BAL-off Mgas/s x1.01, BAL-on Mgas/s x1.01; BAL-on peers come from the nightly peer run at 04:43 (reth main-1ff1a697f8, nethermind main-73d5b8cc24); the nightly measures once (no confirm.csv), so every family shift below is unconfirmed; (*EVM).run offset: EVM build moves from 32 to 0, BAL-on and BAL-off builds stay at 0; failed rows: none",
+    "shipped": [
+      "EVM and execution: #28388 take SDIV, MULMOD and EXP speedups from a uint256 fork (https://github.com/erigontech/erigon/pull/28388), #28382 operand stack memory follows stack items, not call depth (https://github.com/erigontech/erigon/pull/28382), #28433 return own writes before the version-map lookup (https://github.com/erigontech/erigon/pull/28433), #28485 collect tx origins in slices instead of maps (https://github.com/erigontech/erigon/pull/28485), #28183 EIP-8141 devnet-1 claims, SHAKE256 signature hash and 160-bit leanSPHINCS (https://github.com/erigontech/erigon/pull/28183); the rest (40 PRs) is CL, RPC, db, p2p, CI and tests"
+    ],
+    "better": [
+      "one night, unconfirmed: EVM blockhash x1.35 (back after the 12-26 x0.75), iszero x1.24, calldatacopy_from_origin x1.17, memory_access x1.15, arithmetic x1.14 (#28388 changes SDIV, MULMOD and EXP, not checked), 34 more x1.03 to x1.14; BAL-off not_op x1.29, returndatasize_zero x1.23, iszero x1.19, ripemd160 x1.17 to x1.18 (3 families), storage_access_cold x1.14 (14), 30 more x1.03 to x1.16; BAL-on iszero x1.41, jumps x1.31, selfdestruct_created x1.24 (2), storage_access_cold x1.11 (14), 38 more x1.03 to x1.21; EVM offset 32 to 0, so EVM single files can be layout"
+    ],
+    "worse": [
+      "one night, unconfirmed: EVM push_truncated_data x0.88, return_revert x0.89, selfbalance x0.96; BAL-off jumpis x0.85, block_full_data x0.86 (2), selfbalance x0.87 (2), bls12_g1_msm x0.87 (4), 18 more x0.88 to x0.97; BAL-on jumpi_fallthrough x0.80, modexp_length_above_upper_bound x0.80 (3), msize x0.86 (5), delegatecall_staticcall x0.86 (4), 17 more x0.87 to x0.97; down 5% or more on two nights in a row: BAL-off bn128_pairings_amortized x0.92 then x0.88 (1 test, offset 32 to 0 to 0); no cause checked"
+    ]
+  },
+  {
+    "date": "2026-12-28",
+    "old": "d247e69a8fe8100482f6f0c6992adae8573b0d27",
+    "new": "c3ecbe917b9ec0acb08f7ef328c2d31bd233cb69",
+    "evm": {
+      "mgas": 1243.3,
+      "ratio": 0.903,
+      "best": "evmone",
+      "valid": 76,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.11"
+    },
+    "node": {
+      "mgas": 14257.0,
+      "ratio": 1.528,
+      "best": "nethermind",
+      "valid": 1073,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.9"
+    },
+    "nodebal": {
+      "mgas": 12534.3,
+      "ratio": 0.809,
+      "best": "reth",
+      "valid": 1222,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests@v21.0.3"
+    },
+    "note": "main 2026-12-27 c3ecbe917b; nightly 12-27 23:04 to 12-28 00:04 UTC; EVM Mgas/s x1.00, BAL-off Mgas/s x1.02, BAL-on Mgas/s x1.02 (same fixtures, valid 76, 1073 and 1222 both nights); BAL-on peers come from the nightly peer run at 00:01 (reth main-83faa4ab00, nethermind main-25bbd92e0a); the nightly measures once (no confirm.csv), so every family shift below is unconfirmed; (*EVM).run offset: EVM build stays at 0, BAL-on and BAL-off builds move from 0 to 32; failed rows: none",
+    "shipped": [
+      "EVM and execution: #28521 faster MODEXP and EXP of odd bases with large exponents (https://github.com/erigontech/erigon/pull/28521), #28500 index transient slots in an open-addressing table (https://github.com/erigontech/erigon/pull/28500), #28486 journal new transient slots once per snapshot (https://github.com/erigontech/erigon/pull/28486), #28493 reuse the jumpdest analysis of an earlier nested frame (https://github.com/erigontech/erigon/pull/28493); the rest (29 PRs) is CL, RPC, CI and tests"
+    ],
+    "better": [
+      "one night, unconfirmed: exp_bench_arithmetic x1.19 EVM, x1.18 (36) BAL-off, x1.17 (36) BAL-on and modexp_uncachable x1.40 (3) BAL-off, x1.15 (3) BAL-on (#28521, likely); tstore x1.30 EVM, x1.22 (6) BAL-on, tstore_key_distribution x1.20 EVM, x1.40 (2) BAL-on, tload x1.21 (4) BAL-on (#28500 and #28486, likely); EVM 3 more x1.06 to x1.09; BAL-off shifts x1.21 (2), call_frame_context_ops x1.18 (4), 28 more x1.03 to x1.17; BAL-on modexp_length_above_upper_bound x1.31 (3), 33 more x1.03 to x1.19"
+    ],
+    "worse": [
+      "one night, unconfirmed: EVM creates_reverting_initcode x0.86, delegatecall_staticcall x0.87, 6 more x0.94 to x0.97; BAL-off ripemd160 x0.81, jump_benchmark x0.86, clz_diff x0.89, 14 more x0.91 to x0.97; BAL-on jump_benchmark x0.80, nested_call_chain x0.83, jumps x0.83, nested_creates x0.87 (2), 24 more x0.88 to x0.97 (BAL-on and BAL-off offset 0 to 32, so single rows can be layout; #28493 changes jumpdest analysis, not checked); down 5% or more on two nights in a row: BAL-off block_full_data x0.86 then x0.94 (2), BAL-on p256verify x0.92 then x0.95 (3), both offset 0 to 0 to 32; no cause checked"
+    ]
   }
 ]
