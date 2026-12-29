@@ -28,8 +28,9 @@ Osaka) # tests-benchmark@v0.0.11 has Amsterdam only; v0.0.9 is the last Osaka ge
 	GENESIS_SHA256=cb545c1ed581920004ffded3a4ef73ec5f7e168fefbc1a2b6972e11cbe8beaa8 TEMPLATE=0x3366276940b877be
 	# The test's expected gas leaves out the EIP-7702 refund for an authority that exists, which Osaka still pays: 8 tests fail their own gas check.
 	K="not (test_auth_transaction and empty_authority_False)"
-	WANT=""
-	RELEASE_URL="" RELEASE_SHA256="" ;;
+	WANT="1188 a47e33874433a643f02b3d11d043f5e2ba15db14b1d42fb20b79b9ca44039d89"
+	RELEASE_URL=https://github.com/erigontech/vm-bench/releases/download/balfix-osaka-tests-v21.0.3/balfix-osaka.tgz
+	RELEASE_SHA256=e703144e9c0db84a18d5359f16e41cdc1aa83b7168d319efad40a3e7669dbeb4 ;;
 *) echo "FORK: Amsterdam or Osaka"; exit 1 ;;
 esac
 out=$(realpath -m "${1:-$OUT}") && W=$out.work
