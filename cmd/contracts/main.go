@@ -68,6 +68,29 @@ func driver(to common.Address, n int) []byte {
 	return append(b, 0x5b, 0x5f, 0x5f, 0xfd)
 }
 
+// revertingDriver is driver for a workload that moves its own state: each call runs in a frame of the driver itself that reverts with the
+// call's output, so every call starts from the prestate. A failed call ends that frame without a revert, which stops the loop.
+func revertingDriver(to common.Address, n int) []byte {
+	a := []byte{0x33, 0x30, 0x14, 0x60, 0, 0x57} // if caller == address: goto inner
+	inner := len(a) - 2
+	a = append(a, 0x32, 0x33, 0x14, 0x60, 0, 0x57, 0x00, 0x5b) // if origin != caller: stop
+	a[len(a)-4] = byte(len(a) - 1)
+	a = append(a, 0x36, 0x5f, 0x5f, 0x37, 0x63, byte(n>>24), byte(n>>16), byte(n>>8), byte(n)) // calldatacopy(0,0,size); push n
+	loop := byte(len(a))
+	a = append(a, 0x5b, 0x5f, 0x5f, 0x36, 0x5f, 0x5f, 0x30, 0x5a, 0xf1, 0x60, 0, 0x57) // call self; jumpi fail
+	fail := len(a) - 2
+	a = append(a, 0x60, 1, 0x90, 0x03, 0x80, 0x60, loop, 0x57)                // n-1; jumpi loop
+	a = append(a, 0x3d, 0x5f, 0x5f, 0x3e, 0x3d, 0x5f, 0x20, 0x5f, 0x55, 0x00) // sstore(0, keccak(returndata))
+	a[fail] = byte(len(a))
+	a = append(a, 0x5b, 0x5f, 0x5f, 0xfd)
+	a[inner] = byte(len(a))
+	a = append(a, 0x5b, 0x36, 0x5f, 0x5f, 0x37, 0x5f, 0x5f, 0x36, 0x5f, 0x5f, 0x73)
+	a = append(a, to[:]...)
+	a = append(a, 0x5a, 0xf1, 0x60, 0, 0x57, 0x00, 0x5b) // call; if failed: stop
+	a[len(a)-4] = byte(len(a) - 1)
+	return append(a, 0x3d, 0x5f, 0x5f, 0x3e, 0x3d, 0x5f, 0xfd) // revert(returndata)
+}
+
 func main() {
 	if os.Args[1] == "deploy" {
 		deploy(os.Args[2], os.Args[3])
@@ -143,9 +166,10 @@ func generate(name string, st stateTest, data []byte, key *ecdsa.PrivateKey, sen
 	if uint64(st.Env.CurrentTimestamp) > 10 {
 		ts = uint64(st.Env.CurrentTimestamp) - 10
 	}
+	drive := driver
 	build := func(calls, txs int) (*core.Genesis, *types.Block, types.Receipts, bool) {
 		drv := alloc[st.Transaction.Sender]
-		drv.Code, drv.Storage = driver(st.Transaction.To, calls), nil
+		drv.Code, drv.Storage = drive(st.Transaction.To, calls), nil
 		if drv.Balance == nil {
 			drv.Balance = big.NewInt(0)
 		}
@@ -167,24 +191,27 @@ func generate(name string, st stateTest, data []byte, key *ecdsa.PrivateKey, sen
 		return g, blocks[0], receipts[0], true
 	}
 	// about 12M gas per tx (Osaka caps a tx at 16.7M) and 100M per block; one block per file copy, every copy starts from the prestate
-	// a workload that moves its own state (a swap, a transfer) fails after enough calls: halve the calls, then drop txs, until it passes
-	_, _, r1, ok1 := build(1, 1)
-	_, _, r2, ok2 := build(2, 1)
-	if !ok1 {
-		panic(name + ": the first call failed")
+	// a workload that moves its own state (a swap, a transfer) fails after enough calls: then every call is reverted
+	size := func() (calls, txs int) {
+		_, _, r1, ok1 := build(1, 1)
+		_, _, r2, ok2 := build(2, 1)
+		if !ok1 {
+			panic(name + ": the first call failed")
+		}
+		one := int(r1[0].GasUsed)
+		if ok2 {
+			one = max(int(r2[0].GasUsed-r1[0].GasUsed), 1)
+		}
+		calls = max(12_000_000/one, 1)
+		return calls, min(max(100_000_000/(calls*one), 1), 9)
 	}
-	one := int(r1[0].GasUsed)
-	if ok2 {
-		one = max(int(r2[0].GasUsed-r1[0].GasUsed), 1)
-	}
-	calls := max(12_000_000/one, 1)
-	txs := min(max(100_000_000/(calls*one), 1), 9)
+	calls, txs := size()
 	g, blk, receipts, ok := build(calls, txs)
-	for ; !ok; g, blk, receipts, ok = build(calls, txs) {
-		if calls > 1 {
-			calls /= 2
-		} else {
-			txs--
+	if !ok {
+		drive = revertingDriver
+		calls, txs = size()
+		if g, blk, receipts, ok = build(calls, txs); !ok {
+			panic(name + ": a reverted call failed")
 		}
 	}
 	codeBytes := 0
@@ -327,7 +354,7 @@ func jumpdestTest(n, k int) stateTest {
 	loop := byte(len(b))
 	b = append(b, 0x5b, 0x5f, 0x5f, 0x5f, 0x5f, 0x5f, 0x60, byte(n), 0x86, 0x06, 0x73) // retSize retOff argSize argOff value; c mod n
 	b = append(b, common.BigToAddress(base).Bytes()...)
-	b = append(b, 0x01, 0x5a, 0xf1, 0x50)                         // add; gas; call; pop
+	b = append(b, 0x01, 0x5a, 0xf1, 0x50)                            // add; gas; call; pop
 	b = append(b, 0x60, 1, 0x90, 0x03, 0x80, 0x60, loop, 0x57, 0x00) // c-1; jumpi loop; stop
 	pre[hub.Hex()] = map[string]any{"balance": "0x0", "nonce": "0x1", "code": hexutil.Bytes(b), "storage": map[string]string{}}
 	raw, err := json.Marshal(map[string]any{"env": map[string]string{"currentTimestamp": "0x0"}, "pre": pre,

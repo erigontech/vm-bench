@@ -113,7 +113,7 @@ cmd/contracts/needlefish/ holds the state tests needlefish runs, [alloy-rs/evm2]
 `curve-stableswap-2pool.json`), MIT, notice in `cmd/contracts/needlefish/LICENSE`. The workload's caller gets a driver contract that calls the
 contract with the workload's calldata in a loop, fails the block when a call fails and stores the hash of the output, so every client must return
 the same output with the same gas; calls from other contracts to the driver stop at once, as at an account without code. About 12M gas per tx and
-100M per block; a workload that moves its own state (weth, curve_stableswap) gets fewer calls, as many as pass. They have their own mean.
+100M per block; in a workload that moves its own state (weth, curve_stableswap) the driver reverts each call, so every call starts from the prestate. They have their own mean.
 Since 2026-12-06 also 10 more contract workloads of [alloy-rs/evm2](https://github.com/alloy-rs/evm2) `data/` at
 `3f3238d4ec87b5f10afd02b44fed8a3693c4b7ef` (MIT, in `cmd/contracts/evm2/`; `onchain_lm_v2` is `onchain-lm-v2.json`). Five more of its
 contract files are left out: a second call in the same state fails (entry_point_v0_7 also fails the first one, it needs tx.origin as caller), so a block
