@@ -158,12 +158,16 @@ the test block. Linux with docker, Go, python3 and benchmarkoor at commit `3a17f
 `make build-core` (binary `bin/benchmarkoor`):
 
 ```
-BENCHMARKOOR=<benchmarkoor>/bin/benchmarkoor ERIGON_SRC=<erigon checkout> CPUSET=<cores> run/node.sh
+FORK=Osaka run/balfix.sh         # -> balfix-osaka/
+BENCHMARKOOR=<benchmarkoor>/bin/benchmarkoor ERIGON_SRC=<erigon checkout> CPUSET=<cores> NODEFIX=balfix-osaka run/node.sh
 ```
 
-- Fixtures: benchmarkoor downloads `tests-benchmark@v0.0.9` from the execution-specs release (`fixtures_benchmark.tar.gz`
-  sha256 above, `benchmark_genesis.tar.gz` sha256 `cb545c1ed581920004ffded3a4ef73ec5f7e168fefbc1a2b6972e11cbe8beaa8`),
-  every test filled for Osaka at 150M gas.
+- Fixtures: `tests-benchmark@v0.0.11` is filled for Amsterdam only, so the Osaka set is filled here the way the BAL-on set is
+  (see "BAL-on node tier"): `FORK=Osaka run/balfix.sh` downloads the published set, `FORK=Osaka FILL=1 run/balfix.sh`
+  rebuilds it from execution-specs `tests@v21.0.3` `tests/benchmark/compute`, Osaka, 150M gas, t8n = go-ethereum
+  `v1.17.12`, plus geth/besu/nethermind genesis files made from the `0x3366276940b877be` group of the
+  `tests-benchmark@v0.0.9` `benchmark_genesis.tar.gz` (sha256 `cb545c1ed581920004ffded3a4ef73ec5f7e168fefbc1a2b6972e11cbe8beaa8`).
+  Earlier nights ran the `tests-benchmark@v0.0.9` fixtures; history marks the switch as a fixture change.
 - Clients: erigon is `make erigon` at the HEAD of a clean `ERIGON_SRC`, copied into
   `erigontech/erigon:main-8801f8e@sha256:fbefb6897887…` (Debian 13, glibc 2.41: build on a host with the same or an
   older glibc; the release images are Debian 12), or any image in `ERIGON_IMAGE`. reth v2.7.0, nethermind 2.2.0 and geth v1.17.8 are the release images,
