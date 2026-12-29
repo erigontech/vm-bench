@@ -291,6 +291,7 @@ if (prog.length) {
   shown.push(["Progress", `main ${sha(pl.new)}${dbgPt ? `, dbg ${sha(dbgPt.new)}` : ""}`, pl.date]);
   document.getElementById("prog-note").textContent = `Erigon on each measured main; the other clients keep their published numbers. ` +
     `EVM: geometric mean over the instruction and scenario blocks${nz(pl.evm.noise)}. Node: geometric mean over all tests${nz(prog.filter(r => r.node).pop().node.noise)}. ` +
+    `State-actor: the glamsterdam suites, measured every Sunday, geometric mean over the tests every client passed; the hegota suites run an upstream image, not main, so they have no trend. ` +
     `Erigon / best client: erigon's geometric mean divided by the best other client's on the same cells. The journal's Better and Worse list only cells that moved past their noise. ` +
     `≠ on a chart: the point does not compare with the one before it, so the line breaks. ▼ on a Mgas/s chart: a fall past the noise, linked to the journal entry that names it.`;
   const cardId = r => `j-${r.date}-${r.new.slice(0, 7)}`;
@@ -315,7 +316,12 @@ if (prog.length) {
     });
     return { k, t, rs, br, reg };
   });
-  const tierLine = ({ k, t, rs, br }) => {
+  // weekly, main only: history.py's saTrend, one series per glamsterdam state-actor suite
+  for (const [s, rs] of Object.entries(data.saTrend || {})) {
+    const k = "sa-" + s;
+    TIERS.push({ k, t: `State-actor ${s.replace("gl-", "")}`, rs, br: rs.map((r, i) => i ? breakOf(rs[i - 1][k], r[k], r.date) : null), reg: rs.map(() => null), weekly: true });
+  }
+  const tierLine = ({ k, t, rs, br, weekly }) => {
     const l = rs[rs.length - 1];
     const then = (m, f, days) => {
       const cut = new Date(Date.parse(l.date) - days * 864e5).toISOString().slice(0, 10), i = rs.findLastIndex(r => r.date <= cut), head = `${days} d ago`;
@@ -327,8 +333,8 @@ if (prog.length) {
         `<span class="d ${Math.abs(pct) <= noise ? "even" : pct > 0 ? "win" : "loss"}">${Math.abs(pct) <= noise ? "= within noise" : `${pct > 0 ? "▲ +" : "▼ "}${pct.toFixed(1)}%`}</span>`;
       return `<div${last ? ` class="ne" title="${esc(nb.map(b => `${short(b.date)} ${b.why}`).join("\n"))}"` : ""}><small>${head}, ${short(rs[i].date)}</small><b>${na(p, m, f)}</b>${d}</div>`;
     };
-    const mg = v => v.toFixed(0), ra = v => "×" + v.toFixed(2), st = k === "evm" ? [] : tierStale(k), uf = unfair(k), off = st.length || uf.length;
-    return `<div class="tier"><div class="tn">${t}<small>main ${short(l.date)}${staleBadge(l.date)}</small></div>` +
+    const mg = v => v.toFixed(0), ra = v => "×" + v.toFixed(2), st = k === "evm" || weekly ? [] : tierStale(k), uf = unfair(weekly ? "sa" : k), off = st.length || uf.length;
+    return `<div class="tier"><div class="tn">${t}<small>main ${short(l.date)}${staleBadge(l.date, weekly ? 8 * 24 : 36)}</small></div>` +
       `<div><small>Mgas/s now</small><b>${na(l[k], "mgas", mg)}</b></div>${then("mgas", mg, 7)}${then("mgas", mg, 30)}` +
       `<div${uf.length ? ` class="ne" title="${esc(uf.join("\n"))}"` : ""}><small>/ best now (${name(l[k].best) ?? "n/a"})</small><b>${st.length ? "stale" : uf.length ? "not like-for-like" : na(l[k], "ratio", ra)}</b></div>${off ? "<div></div><div></div>" : then("ratio", ra, 7) + then("ratio", ra, 30)}</div>`;
   };

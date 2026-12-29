@@ -223,6 +223,7 @@ ERIGON_SRC=<erigon checkout> ERIGON_REF=main run/stateactor.sh gl-compute    # O
 run/stateactor-weekly.sh                                                    # all four, snapshot, page (cron: Sunday 01:00 UTC)
 ```
 
+- Trend: the Progress section gets one point per weekly run of the two glamsterdam suites (erigon main), computed by `run/history.py` from `history/*/sa-gl-*.csv`.
 - Schedule: `run/stateactor-weekly.sh` from cron on Sunday 01:00 UTC
   (`0 1 * * 0 flock -n /tmp/vmbench-sa.lock ~/vm-bench/run/stateactor-weekly.sh >> ~/vm-bench/stateactor-weekly.log 2>&1`):
   the Saturday nightly ends around 00:15, Sunday has no weekly, and `UNTIL` (16:00 UTC) stops the last arm before the 16:00 hot-key job and the 19:30

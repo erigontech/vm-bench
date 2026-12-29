@@ -144,6 +144,20 @@ for ks in (("node", "nodePass"), ("nodebal", "nodebalPass"), ("bt",), ("st", "st
         if run is not keep:
             for k in ks:
                 run[k] = {}
+# Progress trend of the glamsterdam state-actor suites, which run erigon main (the hegota ones run an upstream image): per run, erigon's
+# geometric mean Mgas/s and erigon / best client over the tests every client passed.
+def sa_point(run, suite):
+    v, res = run["versions"], run["sa"][suite]
+    build, cs = v.get(f"sa-{suite}-erigon", ""), {c for r in res.values() for c in r}
+    both = [r for r in res.values() if len(r) == len(cs)]
+    if not build.startswith("main-") or "erigon" not in cs or len(cs) < 2 or not both:
+        return None
+    gm = {c: math.exp(sum(math.log(r[c]) for r in both) / len(both)) for c in cs}
+    best = max(cs - {"erigon"}, key=gm.get)
+    tag = re.search(r"-([0-9a-f]{8}-\d{8})-\d+$", v.get(f"sa-{suite}-tests", ""))
+    return {"date": run["date"][:10], "new": build[5:], "sa-" + suite: {"mgas": round(gm["erigon"], 1), "ratio": round(gm["erigon"] / gm[best], 3),
+            "best": best, "valid": len(both), "noise": None, "fixtures": "state-actor/v4@" + (tag[1] if tag else "unknown")}}
+saTrend = {s: [p for r in runs if s in r["sa"] and (p := sa_point(r, s))] for s in ("gl-compute", "gl-stateful")}
 # State-actor suites: each suite's latest run only.
 for suite in {x for r in runs for x in r["sa"]}:
     for run in [r for r in runs if suite in r["sa"]][:-1]:
@@ -159,7 +173,7 @@ callFx = {f"{p.parent.name}/{p.stem}": next(iter(json.load(open(p)).values())) f
 callFixtures = {f: int(fx["env"]["currentNumber"], 16) for f, fx in callFx.items()}
 # The mainnet receipt's gas, for rows measured before calls.csv carried the call's own gas.
 callGas = {f: int(fx["_info"]["gasUsed"], 16) for f, fx in callFx.items() if "gasUsed" in fx.get("_info", {})}
-html = (root / "run" / "page.html").read_text().replace("/*DATA*/", json.dumps({"runs": runs, "progress": progress, "branch": branch, "callFixtures": callFixtures, "callSkip": len(callSkip), "callGas": callGas, "paused": [l for l in (root / "run" / "paused-sections.txt").read_text().split("\n") if l and not l.startswith("#")] if (root / "run" / "paused-sections.txt").exists() else [], "layoutSensitive": [l for l in (root / "run" / "layout-sensitive.txt").read_text().split("\n") if l and not l.startswith("#")], "gcNoisy": [l for l in (root / "run" / "gc-noisy.txt").read_text().split("\n") if l and not l.startswith("#")], "scenario": scenario, "fairness": json.load(open(root / "run" / "fairness.json")), "peerDays": PEER_DAYS, "updated": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), "mainSha": next((r["versions"].get("erigon-evm", "")[5:] for r in reversed(runs) if r["versions"].get("erigon-evm", "").startswith("main-")), "")}))
+html = (root / "run" / "page.html").read_text().replace("/*DATA*/", json.dumps({"runs": runs, "progress": progress, "branch": branch, "callFixtures": callFixtures, "callSkip": len(callSkip), "callGas": callGas, "paused": [l for l in (root / "run" / "paused-sections.txt").read_text().split("\n") if l and not l.startswith("#")] if (root / "run" / "paused-sections.txt").exists() else [], "layoutSensitive": [l for l in (root / "run" / "layout-sensitive.txt").read_text().split("\n") if l and not l.startswith("#")], "gcNoisy": [l for l in (root / "run" / "gc-noisy.txt").read_text().split("\n") if l and not l.startswith("#")], "scenario": scenario, "saTrend": saTrend, "fairness": json.load(open(root / "run" / "fairness.json")), "peerDays": PEER_DAYS, "updated": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), "mainSha": next((r["versions"].get("erigon-evm", "")[5:] for r in reversed(runs) if r["versions"].get("erigon-evm", "").startswith("main-")), "")}))
 (root / "docs").mkdir(exist_ok=True)
 (root / "docs" / ".nojekyll").touch()
 page.write_text(html)

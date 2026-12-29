@@ -8,7 +8,7 @@ from pathlib import Path
 T = "benchmark/compute/instruction/test_x.py::test_x[fork_Osaka-benchmark-gas-value_150M]"
 
 
-def page(runs):
+def page(runs, key="runs"):
     with tempfile.TemporaryDirectory() as d:
         for date, files in runs:
             (Path(d) / date).mkdir()
@@ -16,7 +16,7 @@ def page(runs):
                 (Path(d) / date / name).write_text(text)
         subprocess.run([sys.executable, Path(__file__).with_name("history.py"), d, f"{d}/page.html", "selftest"], check=True)
         html = Path(d, "page.html").read_text()
-        return json.loads(html[html.index("const data = ") + 13:].split(";\n", 1)[0])["runs"]
+        return json.loads(html[html.index("const data = ") + 13:].split(";\n", 1)[0])[key]
 
 
 def stale(runs):
@@ -43,4 +43,9 @@ assert [a for a, _ in r["stArms"]] == ["main", "dbg", "geth", "nethermind"] and 
 # A versions.csv value with a comma (an older build name) keeps the whole value.
 r = page([("2026-12-06T2356", {"versions.csv": "revm2-build,nightly build, target-cpu=znver4\n", "node.csv": f"{T},erigon,100\n"})])[0]
 assert r["versions"]["revm2-build"] == "nightly build, target-cpu=znver4", r["versions"]
+# The state-actor trend keeps every weekly main run, uses only tests every client passed, and leaves out a non-main build.
+sa = lambda build, e: {"versions.csv": f"sa-gl-compute-erigon,{build}\nsa-gl-compute-tests,x; fixtures a-1730ac30-20261221-184511\n", "sa-gl-compute.csv": f"a,erigon,{e}\na,reth,100\nb,erigon,9\n"}
+got = page([("2026-12-27T0459", sa("main-aaa", 100)), ("2027-01-03T0459", sa("main-bbb", 200)), ("2027-01-10T0459", sa("dbg-ccc", 300))], "saTrend")["gl-compute"]
+assert [(p["date"], p["new"], p["sa-gl-compute"]["mgas"], p["sa-gl-compute"]["ratio"], p["sa-gl-compute"]["valid"]) for p in got] == [("2026-12-27", "aaa", 100, 1, 1), ("2027-01-03", "bbb", 200, 2, 1)], got
+assert got[0]["sa-gl-compute"]["fixtures"] == "state-actor/v4@1730ac30-20261221", got
 print("history-selftest OK")
