@@ -1,0 +1,4 @@
+sa-gl-stateful-erigon,main-b71642373f14
+sa-gl-stateful-tests,benchmarkoor-tests a50a05e v4/glamsterdam stateful; fixtures eest-payloads-state-actor-v4-amsterdam-stateful-1730ac30-20261221-184511
+sa-gl-stateful-reth,ethpandaops/reth:main@sha256:19f19f48bc5358d3a3f39bfeeb717d7626507031b81b811559378fb994f0d0a4
+sa-gl-stateful-note,erigon measured 2026-12-29 in one pass; reth from the 2026-12-27 run

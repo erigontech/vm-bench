@@ -339,7 +339,7 @@ if (prog.length) {
       `<div${uf.length ? ` class="ne" title="${esc(uf.join("\n"))}"` : ""}><small>/ best now (${name(l[k].best) ?? "n/a"})</small><b>${st.length ? "stale" : uf.length ? "not like-for-like" : na(l[k], "ratio", ra)}</b></div>${off ? "<div></div><div></div>" : then("ratio", ra, 7) + then("ratio", ra, 30)}</div>`;
   };
   document.getElementById("tiers").innerHTML = TIERS.filter(x => x.rs.length).map(tierLine).join("") +
-    `<p class="note" style="margin:10px 0 0">▲ ▼ = now against that day, past the noise of the tier. ≠ = a fixture, harness or other-client change lies between the two points, so the numbers do not compare. / best = erigon divided by the best other client, shown only for a fair tier (see its section). 7 and 30 days ago: ${fairBadge("progress")}</p>`;
+    `<p class="note" style="margin:10px 0 0">▲ ▼ = now against that day, past the noise of the tier. ≠ = a fixture, harness or other-client change lies between the two points, so the numbers do not compare. / best = erigon divided by the best other client, shown only for a fair tier (see its section). 7 and 30 days ago: ${fairBadge("progress")}<br>State-actor points before 27 Dec 2026 were measured on 29 Dec, one pass per erigon main, against the reth run of 27 Dec.</p>`;
   const marksNote = (ms, rs) => {
     const items = [...ms.br.flatMap((w, i) => w ? [`≠ ${short(rs[i].date)} ${esc(w)}`] : []),
       ...(ms.reg || []).flatMap((g, i) => g ? [`<a href="#${g.id}">▼ ${short(rs[i].date)} ${g.pct.toFixed(1)}%</a>`] : []).slice(-5)];
