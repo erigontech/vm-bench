@@ -4013,5 +4013,47 @@
     "worse": [
       "one night, unconfirmed: precompiles down in both node tiers: modexp x0.89 (85) BAL-off, x0.91 (112) BAL-on, blake2f_benchmark x0.81 (4) BAL-off, x0.86 (4) BAL-on, ripemd160_uncachable x0.83 (3) BAL-off, sha256 and identity x0.88 to x0.96 (2 families each, both tiers) (both builds offset 32 to 0; no cause checked); EVM tx_context.call_frame_context_ops x0.84, returndatasize_zero x0.91, jumpis x0.92, slotnum x0.94; BAL-off returndatasize_zero x0.84, 19 more x0.88 to x0.97; BAL-on selfdestruct_created x0.82 (2), returndatasize_zero x0.85, tload x0.86 (4, after x1.21 the night before), 20 more x0.84 to x0.97; down 5% or more on two nights in a row: BAL-off bls12_381 x0.94 then x0.93 (7), BAL-on blake2f_uncachable x0.95 then x0.90 (4), both swing over four nights (bls12_381 x0.93, x1.16, x0.94, x0.93), so not a confirmed regression; the 12-28 pair is back: BAL-off block_full_data x1.32, BAL-on p256verify x1.07"
     ]
+  },
+  {
+    "date": "2026-12-30",
+    "old": "c3e582be4937ad916653bce7dd0773a044644294",
+    "new": "95955fd5eb2eaa243070bb78e3f2ddf552b368ff",
+    "evm": {
+      "mgas": 1368.0,
+      "ratio": 1.003,
+      "best": "evmone",
+      "valid": 76,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.11"
+    },
+    "node": {
+      "mgas": 12935.4,
+      "ratio": 1.635,
+      "best": "nethermind",
+      "valid": 1181,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests@v21.0.3"
+    },
+    "nodebal": {
+      "mgas": 13147.9,
+      "ratio": 0.843,
+      "best": "reth",
+      "valid": 1222,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests@v21.0.3"
+    },
+    "note": "main 2026-12-29 95955fd5eb; nightly 12-29 23:03 to 12-30 00:01 UTC; EVM Mgas/s x1.04, BAL-on Mgas/s x1.04 (same fixtures, valid 76 and 1222 both nights); BAL-off fixtures change from tests-benchmark@v0.0.9 to the local Osaka fill of EEST tests@v21.0.3 (valid 1073 to 1181), so the BAL-off Mgas/s, ratio and families are not comparable with the 12-29 entry; BAL-on peers come from the nightly peer run at 23:58 (reth main-29170fffdf, nethermind main-28eac35680); the nightly measures once (no confirm.csv), so every family shift below is unconfirmed; (*EVM).run offset: EVM build stays at 32, BAL-on and BAL-off builds move from 0 to 32; failed rows: none",
+    "shipped": [
+      "EVM and execution: #28557 run nested calls without Go recursion (https://github.com/erigontech/erigon/pull/28557), #28533 return a state read error from a nested call (https://github.com/erigontech/erigon/pull/28533), #28490 check safe and finalized hashes before catch-up commits (https://github.com/erigontech/erigon/pull/28490); .bt and history reads: #28717 (https://github.com/erigontech/erigon/pull/28717), #28716 (https://github.com/erigontech/erigon/pull/28716), #28715 (https://github.com/erigontech/erigon/pull/28715), #28712 reuse the fuse hash across domain files (https://github.com/erigontech/erigon/pull/28712), #28713 prefetch history filter pages (https://github.com/erigontech/erigon/pull/28713); the rest (43 PRs) is CL, RPC, db/seg, p2p and CI"
+    ],
+    "better": [
+      "one night, unconfirmed: nested call frames up (#28557, likely): BAL-on nested_frame_state_access x1.24 (16), nested_frame_memory x1.18 (9), nested_call_chain x1.11, EVM nested_calls x1.11, nested_call_chain x1.07; EVM single cheap ops up with the offset unchanged: calldatasize x1.35, returndatasize_zero x1.27, slotnum x1.26, codesize x1.22, tx_context.call_frame_context_ops x1.20, block_context_ops x1.19, 46 more x1.03 to x1.19; BAL-on codesize x1.39, calldataload x1.32 (7), returndatasize_zero x1.29, block_context_ops x1.28 (8), msize x1.25 (5), 51 more x1.03 to x1.24 (BAL-on offset 0 to 32, so single rows can be layout); the 12-29 BAL-on precompile drops are back: modexp x1.11 (112), blake2f_benchmark x1.05 (4)"
+    ],
+    "worse": [
+      "one night, unconfirmed: EVM sibling_frame_memory x0.89, push_truncated_data x0.92, eip2935 x0.93, 9 more x0.95 to x0.97 (offset unchanged; #28557 changes call frames, not checked); BAL-on ripemd160 x0.83, not_op x0.88, storage_access_cold_benchmark x0.88 (3), 16 more x0.94 to x0.97 (offset 0 to 32, so single rows can be layout); down 5% or more on two nights in a row: BAL-on sibling_frame_memory x0.92 then x0.95 (3), p256verify_uncachable x0.91 then x0.95 (1 test, x0.92, x1.13, x0.91, x0.95 over four nights), offset 32 to 0 to 32 in both; no cause checked"
+    ]
   }
 ]
