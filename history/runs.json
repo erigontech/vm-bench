@@ -4055,5 +4055,47 @@
     "worse": [
       "one night, unconfirmed: EVM sibling_frame_memory x0.89, push_truncated_data x0.92, eip2935 x0.93, 9 more x0.95 to x0.97 (offset unchanged; #28557 changes call frames, not checked); BAL-on ripemd160 x0.83, not_op x0.88, storage_access_cold_benchmark x0.88 (3), 16 more x0.94 to x0.97 (offset 0 to 32, so single rows can be layout); down 5% or more on two nights in a row: BAL-on sibling_frame_memory x0.92 then x0.95 (3), p256verify_uncachable x0.91 then x0.95 (1 test, x0.92, x1.13, x0.91, x0.95 over four nights), offset 32 to 0 to 32 in both; no cause checked"
     ]
+  },
+  {
+    "date": "2026-12-31",
+    "old": "95955fd5eb2eaa243070bb78e3f2ddf552b368ff",
+    "new": "002c5d3247f790e0543f83eeb7cdecf64c0cf2b3",
+    "evm": {
+      "mgas": 1282.1,
+      "ratio": 0.925,
+      "best": "evmone",
+      "valid": 76,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.11"
+    },
+    "node": {
+      "mgas": 13036.3,
+      "ratio": 1.629,
+      "best": "nethermind",
+      "valid": 1181,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests@v21.0.3"
+    },
+    "nodebal": {
+      "mgas": 13116.0,
+      "ratio": 0.834,
+      "best": "reth",
+      "valid": 1222,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests@v21.0.3"
+    },
+    "note": "main 2026-12-30 002c5d3247; nightly 12-30 23:04 to 12-31 00:07 UTC; EVM Mgas/s x0.94, BAL-off Mgas/s x1.01, BAL-on Mgas/s x1.00 (same fixtures, valid 76, 1181 and 1222 both nights; BAL-off is the second night on the local Osaka fill, so its shifts are its first comparison); BAL-on peers come from the nightly peer run at 00:04 (reth main-04bbe381ac, nethermind main-1fa87821dd); the nightly measures once (no confirm.csv), so every family shift below is unconfirmed; (*EVM).run offset: EVM build moves from 32 to 0, BAL-on and BAL-off builds stay at 32; failed rows: none",
+    "shipped": [
+      "EVM and execution: #28688 newPayload reads fill the state cache again (https://github.com/erigontech/erigon/pull/28688), #28523 prewarm system call slots, coinbase and withdrawals (https://github.com/erigontech/erigon/pull/28523), #28904 visit changed BAL keys without building state writes (https://github.com/erigontech/erigon/pull/28904), #28902 share BAL read checks (https://github.com/erigontech/erigon/pull/28902), #28854 hash storage slots directly for v3 prefetch (https://github.com/erigontech/erigon/pull/28854), #28853 reuse commitment feed buffers (https://github.com/erigontech/erigon/pull/28853), #28791 skip the precompile cache for a rejected ecrecover input (https://github.com/erigontech/erigon/pull/28791), #28742 faster self-destruct storage prefix walk (https://github.com/erigontech/erigon/pull/28742); the rest (77 PRs) is db/seg, db/kv, CL, RPC, tests and CI"
+    ],
+    "better": [
+      "one night, unconfirmed: BAL-on not_op x1.15 (after x0.88), ripemd160 x1.11 (after x0.83), p256verify_uncachable x1.11 (after x0.95), jump_benchmark x1.15, jumps x1.13, jumpis x1.13, pc_op x1.12, 27 more x1.03 to x1.11; BAL-off shifts x1.18 (2), pc_op x1.17, blake2f x1.14 (2), jumpi_fallthrough x1.12, mcopy x1.11 (48), jumpis x1.11, 17 more x1.04 to x1.10; EVM push x1.11, creates_reverting_initcode x1.06, 3 more x1.03 to x1.04"
+    ],
+    "worse": [
+      "one night, unconfirmed: EVM single cheap ops give back the 12-30 rise with the offset 32 to 0 (layout): codesize x0.68, returndatasize_zero x0.73, calldataload_chained x0.73, calldatasize x0.76, slotnum x0.76, 48 more x0.77 to x0.97; BAL-on nested_creates x0.76 (2), alt_bn128_benchmark x0.82 (5), exchange x0.89 (3, after x1.21), 16 more x0.91 to x0.97; BAL-off bn128_pairings_amortized x0.85, jumps x0.86, contract_creation x0.86 (6), storage_access_cold x0.90 (14), 19 more x0.90 to x0.97; no cause checked; no family down 5% or more on two nights in a row; the 12-30 BAL-on sibling_frame_memory and p256verify_uncachable drops are back (x1.07, x1.11)"
+    ]
   }
 ]
