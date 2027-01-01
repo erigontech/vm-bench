@@ -4097,5 +4097,47 @@
     "worse": [
       "one night, unconfirmed: EVM single cheap ops give back the 12-30 rise with the offset 32 to 0 (layout): codesize x0.68, returndatasize_zero x0.73, calldataload_chained x0.73, calldatasize x0.76, slotnum x0.76, 48 more x0.77 to x0.97; BAL-on nested_creates x0.76 (2), alt_bn128_benchmark x0.82 (5), exchange x0.89 (3, after x1.21), 16 more x0.91 to x0.97; BAL-off bn128_pairings_amortized x0.85, jumps x0.86, contract_creation x0.86 (6), storage_access_cold x0.90 (14), 19 more x0.90 to x0.97; no cause checked; no family down 5% or more on two nights in a row; the 12-30 BAL-on sibling_frame_memory and p256verify_uncachable drops are back (x1.07, x1.11)"
     ]
+  },
+  {
+    "date": "2027-01-01",
+    "old": "002c5d3247f790e0543f83eeb7cdecf64c0cf2b3",
+    "new": "3d345f1ffa4fb1febb5cbc3e5bdaadee3c6ce194",
+    "evm": {
+      "mgas": 1373.0,
+      "ratio": 1.003,
+      "best": "evmone",
+      "valid": 76,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.11"
+    },
+    "node": {
+      "mgas": 12948.3,
+      "ratio": 1.637,
+      "best": "nethermind",
+      "valid": 1181,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests@v21.0.3"
+    },
+    "nodebal": {
+      "mgas": 12978.2,
+      "ratio": 0.834,
+      "best": "reth",
+      "valid": 1222,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests@v21.0.3"
+    },
+    "note": "main 2026-12-31 3d345f1ffa; nightly 12-31 23:03 to 01-01 00:05 UTC; EVM Mgas/s x1.07, BAL-off Mgas/s x0.99, BAL-on Mgas/s x0.99 (same fixtures, valid 76, 1181 and 1222 both nights); BAL-on peers come from the nightly peer run at 00:02 (reth main-cc668d52b7, nethermind main-5b3a659c8d); the nightly measures once (no confirm.csv), so a family shift is confirmed only when it holds two nights; (*EVM).run offset: EVM build moves from 0 back to 32, BAL-on and BAL-off builds stay at 32; failed rows: none",
+    "shipped": [
+      "No EVM change. Execution and storage: #28872 open overlay reads outside the module lock (https://github.com/erigontech/erigon/pull/28872), #28978 keep the MDBX dirty page limit at or above the libmdbx minimum (https://github.com/erigontech/erigon/pull/28978), #28955 reuse history seek buffers (https://github.com/erigontech/erigon/pull/28955), #28864 skip redundant seeks when adding index chunks (https://github.com/erigontech/erigon/pull/28864); the rest (22 PRs) is CL, RPC, db/etl, tests and docs"
+    ],
+    "better": [
+      "EVM cheap ops come back with the offset 0 to 32 (layout, not a code change): pc_op x1.49, codesize x1.46, calldataload_chained x1.37, gas_op x1.36, calldatasize x1.33, 33 more x1.05 to x1.30; EVM creates_collisions x1.41 holds two nights (after x1.39), no cause checked. One night, unconfirmed: BAL-off bn128_pairings_amortized x1.14, contract_creation x1.12 (6), codesize x1.11, 13 more x1.03 to x1.10; BAL-on bn128_pairings_amortized x1.19, msize x1.10 (5), dupn x1.09 (3), nested_creates x1.08 (2, after x0.76), 14 more x1.03 to x1.09"
+    ],
+    "worse": [
+      "Two nights in a row, small single-test families, no cause checked: BAL-on p256verify x0.94 (3, after x0.91), identity x0.94 (after x0.95); BAL-off gas_op x0.92 (after x0.91), clz_same x0.92 (after x0.94), sha256_uncachable x0.92 (4, after x0.95), storage_access_cold x0.96 (14, after x0.90). One night, unconfirmed: BAL-on whole tier x0.99, codecopy x0.85 (10), shifts x0.86 (2), jumpis x0.86, block_full_access_list_and_data x0.88, 30 more x0.91 to x0.96; BAL-off block_full_access_list_and_data x0.80, pc_op x0.81 (after x1.17), shifts x0.87 (2, after x1.19), jump_benchmark x0.88, 24 more x0.89 to x0.97; EVM blake2f x0.89, extcodecopy_warm x0.95, modexp_length_above_upper_bound x0.96. block_full_data (BAL-on x0.78) is GC-noisy and below its rule"
+    ]
   }
 ]
