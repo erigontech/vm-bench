@@ -1,0 +1,8 @@
+fixtures,"EEST tests@v21.0.3 tests/benchmark/compute, filled for Osaka at 150M gas with the geth v1.17.12 t8n"
+erigon,main-cea88cde7c
+erigon-run64,0
+reth,v2.12.1
+nethermind,2.3.0
+geth,v1.17.12
+ethrex,35.0.0
+modes,"erigon defaults; reth defaults; nethermind --Blocks.PrecompileCacheMaxKilobytes=0; geth --cache.noprecompile; ethrex --no-precompile-cache"
