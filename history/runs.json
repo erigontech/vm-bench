@@ -4139,5 +4139,47 @@
     "worse": [
       "Two nights in a row, small single-test families, no cause checked: BAL-on p256verify x0.94 (3, after x0.91), identity x0.94 (after x0.95); BAL-off gas_op x0.92 (after x0.91), clz_same x0.92 (after x0.94), sha256_uncachable x0.92 (4, after x0.95), storage_access_cold x0.96 (14, after x0.90). One night, unconfirmed: BAL-on whole tier x0.99, codecopy x0.85 (10), shifts x0.86 (2), jumpis x0.86, block_full_access_list_and_data x0.88, 30 more x0.91 to x0.96; BAL-off block_full_access_list_and_data x0.80, pc_op x0.81 (after x1.17), shifts x0.87 (2, after x1.19), jump_benchmark x0.88, 24 more x0.89 to x0.97; EVM blake2f x0.89, extcodecopy_warm x0.95, modexp_length_above_upper_bound x0.96. block_full_data (BAL-on x0.78) is GC-noisy and below its rule"
     ]
+  },
+  {
+    "date": "2027-01-02",
+    "old": "3d345f1ffa4fb1febb5cbc3e5bdaadee3c6ce194",
+    "new": "cea88cde7c6f23f7d58ad7e1cba252a5fd775de7",
+    "evm": {
+      "mgas": 1349.7,
+      "ratio": 0.979,
+      "best": "evmone",
+      "valid": 76,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests-benchmark@v0.0.11"
+    },
+    "node": {
+      "mgas": 12808.0,
+      "ratio": 1.583,
+      "best": "nethermind",
+      "valid": 1181,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests@v21.0.3"
+    },
+    "nodebal": {
+      "mgas": 12787.9,
+      "ratio": 0.814,
+      "best": "reth",
+      "valid": 1222,
+      "noise": null,
+      "reason": "no CSV holds a per-night noise",
+      "fixtures": "tests@v21.0.3"
+    },
+    "note": "main 2027-01-01 cea88cde7c; nightly 01-01 23:03 to 01-02 00:05 UTC; EVM Mgas/s x0.98, BAL-off Mgas/s x0.99, BAL-on Mgas/s x0.98 (same fixtures, valid 76, 1181 and 1222 both nights); BAL-on peers come from the nightly peer run at 00:02 (reth main-32853ed6ca, nethermind main-f76d96484b); the nightly measures once (no confirm.csv), so a family shift is confirmed only when it holds two nights; (*EVM).run offset: EVM build stays at 32, BAL-on and BAL-off builds move from 32 to 0; failed rows: none",
+    "shipped": [
+      "EVM and execution: #29012 MCOPY of zero bytes takes the fast path at any offsets (https://github.com/erigontech/erigon/pull/29012), #29017 STATICCALL skips the existence read of a callee absent before the block (https://github.com/erigontech/erigon/pull/29017), #28961 map Fp2 to G2 with blst (https://github.com/erigontech/erigon/pull/28961), #28686 build the BAL compute-ahead feed from the BAL (https://github.com/erigontech/erigon/pull/28686), #28798 chaindata readahead only while the DB fits in half of RAM (https://github.com/erigontech/erigon/pull/28798); the rest (36 PRs) is CL, RPC, txpool, tracing, db/integrity, tests and CI"
+    ],
+    "better": [
+      "EVM mcopy x1.41, likely #29012; BAL-off delegatecall_staticcall x1.10 (4), maybe #29017, but BAL-on x0.90 (4). One night, unconfirmed: BAL-off jump_benchmark x1.20 (after x0.88), gas_op x1.13 (after x0.92), sha256_uncachable x1.12 (4, after x0.92), block_full_access_list_and_data x1.12 (after x0.80), return_revert x1.10 (10), 17 more x1.03 to x1.10; BAL-on nested_creates x1.20 (2, after x1.08), alt_bn128_benchmark x1.19 (5), jumpis x1.17 (after x0.86), deploy_then_interact x1.12 (5), alt_bn128 x1.10 (22), 18 more x1.03 to x1.12; EVM jumpis x1.10, extcodecopy_warm x1.06, 3 more x1.03 to x1.05"
+    ],
+    "worse": [
+      "Node cheap ops fall with the offset 32 to 0 in both node builds (layout, not a code change): BAL-off codesize x0.75, returndatasize_zero x0.78, calldatasize x0.85 (7); BAL-on clz_diff x0.76, slotnum x0.78, codesize x0.79, not_op x0.80. EVM (offset stays 32) cheap ops give back part of the 01-01 rise: dupn x0.81, codesize x0.86, returndatasize_zero x0.86, 15 more x0.89 to x0.97, no cause checked. Two nights or more in a row, no cause checked: BAL-on p256verify x0.90 (3, after x0.94 and x0.91), identity x0.95 (after x0.94 and x0.95), jumpi_fallthrough x0.95 (after x0.92); BAL-off not_op x0.87 (after x0.89), shifts_beyond_word_size x0.92 (8, after x0.95), shifts x0.94 (2, after x0.87). One night, unconfirmed: BAL-on callvalue_from_call x0.78 (2), modexp_uncachable x0.88 (3), 36 more x0.85 to x0.97, many of them cheap ops that move with the offset; BAL-off bls12_pairing x0.92 (4), alt_bn128_benchmark x0.93 (5), 26 more x0.89 to x0.97. block_full_data (BAL-off x0.88) is GC-noisy and below its rule"
+    ]
   }
 ]
